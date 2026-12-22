@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import type { Durum } from './depo';
+import { gununTakviyesi, idmanGunuMu, takviyeOku, type TakviyeZamani } from './program';
 import { alimMiktari, takviyeAnahtari } from './takviye';
+import { gunEkle } from './tarih';
 
 /** Bir günde yapılanlar. */
 export const gunKaydiSemasi = z.looseObject({
@@ -81,3 +83,20 @@ export function takviyeIsaretle(d: Durum, tarih: string, zaman: string, icerik: 
     takviye: geri ? alinan.filter((z) => z !== zaman) : [...alinan, zaman],
   });
 }
+
+/** O gün alınacak zamanlar ve alınmayanlar; `gun` yapılan idmanın programdaki günüdür. */
+export function takviyeDurumu(
+  d: Durum,
+  tarih: string,
+  gun: number,
+): { hepsi: TakviyeZamani[]; kalan: TakviyeZamani[] } {
+  const hepsi = gununTakviyesi(takviyeOku(d.program?.takviye ?? ''), idmanGunuMu(d.program, gun));
+  const alinan = gunKaydi(d, tarih).takviye ?? [];
+  return { hepsi, kalan: hepsi.filter((z) => !alinan.includes(z.ad)) };
+}
+
+/** Takviyesini işaretlemeyi bırakana dün sorulmaz; son bir haftada işareti olana sorulur. */
+export const takviyeIzliyor = (d: Durum, bugun: string): boolean =>
+  Array.from({ length: 7 }, (_, i) => gunEkle(bugun, -1 - i)).some(
+    (t) => (gunKaydi(d, t).takviye ?? []).length > 0,
+  );

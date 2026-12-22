@@ -1,0 +1,267 @@
+/* Ayarlar: gruplu liste. Grup ve satır biçimi modul.css'tedir. */
+.ayarlar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.ayarlar .modul-satir small {
+  white-space: normal;
+}
+.ayarlar .modul-satir .ayar-deger {
+  flex: none;
+  max-width: 50%;
+  font-size: var(--y-m);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ayarlar .modul-satir:is(div):active {
+  background: none;
+}
+.ayarlar .sil-satir b {
+  color: var(--kotu);
+}
+.anahtar-satir[aria-checked='true'] .anahtar-iz {
+  background: var(--ana);
+}
+.anahtar-satir[aria-checked='true'] .anahtar-iz::after {
+  transform: translateX(18px);
+}
+.anahtar-satir .anahtar-iz {
+  flex: none;
+}
+.ayar-secim {
+  padding: 12px var(--ic);
+  display: grid;
+  gap: 8px;
+}
+.ayar-secim > b {
+  font-size: var(--y-govde);
+  font-weight: 600;
+}
+.ayar-not {
+  padding: 0 4px;
+  font-size: var(--y-s);
+  color: var(--soluk);
+}
+/* Parçalı seçim: seçili olan yükselir. */
+.bolumlu {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 3px;
+  padding: 3px;
+  border-radius: 14px;
+  background: var(--yuz2);
+}
+.bolumlu button {
+  min-height: 44px;
+  padding: 0 4px;
+  border-radius: 11px;
+  font-size: var(--y-m);
+  font-weight: 600;
+  color: var(--soluk);
+}
+.bolumlu button[aria-pressed='true'] {
+  background: var(--yuz);
+  color: var(--ana-yazi);
+  font-weight: 700;
+  box-shadow: var(--golge);
+}
+[data-tema='koyu'] .bolumlu button[aria-pressed='true'] {
+  background: var(--cizgi);
+}
+
+/* Dokunuş anında karşılık: basılan her şey parmağın altında tepki verir. */
+.set,
+.kg button,
+.goz,
+.hafta button,
+.gun-tasi,
+.kucuk-dugme,
+.izle,
+.sayac button,
+.menu a {
+  transition: transform 0.12s ease;
+}
+.set:active,
+.kg button:active,
+.izle:active,
+.sayac button:active {
+  transform: scale(0.94);
+}
+.goz:active,
+.hafta button:active,
+.gun-tasi:active,
+.kucuk-dugme:active,
+.menu a:active {
+  transform: scale(0.97);
+}
+
+/* Alttan gelen pencere geldiği yoldan döner; tutamaç bölgesi sürüklenir. */
+.pencere:not(.tam) .pencere-ust {
+  touch-action: none;
+  cursor: grab;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pencere:not(.tam)[open] {
+    animation: pencere-gel 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .pencere[open]::backdrop {
+    animation: perde-gel 0.25s ease-out;
+  }
+}
+@keyframes pencere-gel {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes perde-gel {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Antrenman: hareket numaraları tek satır, izle düğmesi adın yanında. */
+.hareket-serit {
+  position: relative;
+  flex-wrap: nowrap;
+  margin: 0 calc(-1 * var(--kenar));
+  padding: 4px var(--kenar);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.hareket-serit .set {
+  flex: none;
+}
+.hareket-ad {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.hareket-ad > div {
+  flex: 1;
+  min-width: 0;
+}
+.hareket-ad + .hareket-ad {
+  margin-top: 6px;
+}
+.izle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 14px 0 10px;
+  border-radius: 999px;
+  background: var(--yuz2);
+  border: 1px solid var(--cizgi);
+  font-size: var(--y-s);
+  font-weight: 700;
+  text-decoration: none;
+}
+.izle svg {
+  width: 16px;
+  height: 16px;
+  fill: var(--ana-yazi);
+}
+.gun-tik {
+  width: 12px;
+  height: 12px;
+  margin-left: 2px;
+  vertical-align: -2px;
+  fill: none;
+  stroke: var(--iyi);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.gun-tasi[aria-pressed='true'] {
+  border-color: var(--ana);
+  box-shadow: inset 0 0 0 1px var(--ana);
+}
+/* Dinlenmenin kalanı çubuğun altında eriyen çizgidir. */
+.sayac {
+  position: relative;
+  overflow: hidden;
+}
+.sayac-kalan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--ana);
+  transform-origin: left;
+  transition: transform 0.25s linear;
+}
+.rekorlar {
+  list-style: none;
+  padding: 0;
+}
+.rekorlar li + li {
+  border-top: 1px solid var(--cizgi);
+}
+.rekorlar a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px 0;
+  text-decoration: none;
+}
+.rekorlar b,
+.rekorlar small {
+  display: block;
+}
+.rekorlar small {
+  font-size: var(--y-xs);
+  color: var(--soluk);
+}
+.rekorlar .iyi {
+  flex: none;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dar sütunda sayı kısalır, düğme küçülmez. */
+.kg button {
+  flex: none;
+}
+.set-ayar .kg {
+  padding-inline: 5px;
+}
+.set-bas {
+  margin-top: 0;
+}
+.hafta b {
+  white-space: nowrap;
+}
+.onceki a {
+  min-height: 44px;
+  padding-block: 12px;
+}
+/* Dar telefonda saat ve düğmeleri tek satırda kalır. */
+@media (max-width: 359px) {
+  .spor-sure {
+    gap: 6px;
+  }
+  .spor-sure b {
+    font-size: var(--y-xl);
+  }
+  .spor-sure button {
+    padding-inline: 10px;
+  }
+}
+/* Kısa ekranda set ayarı sayaç çubuğunun üstünde kalacak kadar kayar. */
+.set-ayar {
+  scroll-margin-bottom: calc(165px + env(safe-area-inset-bottom));
+}

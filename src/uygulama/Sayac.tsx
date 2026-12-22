@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import type { Ayar } from '../lib/ayar';
 import { KRONOMETRE_ANAHTARI, kronometreOku, type Kronometre } from '../lib/kronometre';
 
 const dinleyiciler = new Set<() => void>();
@@ -48,9 +49,10 @@ export function sesiHazirla() {
     ses = null;
   }
 }
-function cal() {
-  navigator.vibrate?.([200, 100, 200]);
-  if (ses?.state !== 'running') return;
+/** Dinlenmenin dolduğunu bildirir; ayarda açılınca da örnek olarak çalar. */
+export function cal({ ses: sesli, titresim }: Pick<Ayar, 'ses' | 'titresim'>) {
+  if (titresim) navigator.vibrate?.([200, 100, 200]);
+  if (!sesli || ses?.state !== 'running') return;
   for (const i of [0, 1, 2]) {
     const t = ses.currentTime + i * 0.25;
     const o = ses.createOscillator();
@@ -69,8 +71,8 @@ function cal() {
 const UNUTULDU_MS = 15 * 60_000;
 
 /** Set arası dinlenme; alt çubuğun içinde durur, ekran değişse de saymayı sürdürür. */
-export default function DinlenmeSayaci({ bugun }: { bugun: string }) {
-  const [{ bitis }, yaz] = useKronometre(bugun);
+export default function DinlenmeSayaci({ bugun, ayar }: { bugun: string; ayar: Ayar }) {
+  const [{ bitis, uzunluk, baslangic }, yaz] = useKronometre(bugun);
   const [, ciz] = useState(0);
   useEffect(() => {
     if (bitis === null) return;
@@ -83,14 +85,14 @@ export default function DinlenmeSayaci({ bugun }: { bugun: string }) {
       if (ms > 0 || caldi) return;
       caldi = true;
       // Süre uygulama kapalıyken dolduysa geç gelen ses çalınmaz.
-      if (ms > -3000) cal();
+      if (ms > -3000) cal(ayar);
     };
     say();
     const z = setInterval(say, 250);
     return () => clearInterval(z);
-  }, [bitis]);
+  }, [bitis, ayar.ses, ayar.titresim]);
 
-  const acik = bitis !== null;
+  const acik = bitis !== null || (ayar.ekranAcik && baslangic !== null);
   useEffect(() => {
     // Ekran kapanırsa ses çalamaz; dinlenirken açık tutulur.
     if (!acik || !('wakeLock' in navigator)) return;
@@ -120,8 +122,10 @@ export default function DinlenmeSayaci({ bugun }: { bugun: string }) {
   const kalan = Math.ceil((bitis - Date.now()) / 1000);
   const doldu = kalan <= 0;
   const sn = Math.abs(kalan);
+  const oran = uzunluk ? Math.min(1, Math.max(0, (bitis - Date.now()) / uzunluk)) : 0;
   return (
-    <div class="sayac" role="timer">
+    <div class={`sayac ${doldu ? 'doldu' : ''}`} role="timer">
+      <i class="sayac-kalan" aria-hidden="true" style={{ transform: `scaleX(${oran})` }} />
       <span>{doldu ? 'Doldu' : 'Dinlen'}</span>
       <b>
         {doldu && '+'}
@@ -129,7 +133,16 @@ export default function DinlenmeSayaci({ bugun }: { bugun: string }) {
       </b>
       <button
         type="button"
-        onClick={() => yaz((k) => ({ ...k, bitis: Math.max(bitis, Date.now()) + 15_000 }))}
+        onClick={() =>
+          yaz((k) => {
+            const yeni = Math.max(bitis, Date.now()) + 15_000;
+            return {
+              ...k,
+              bitis: yeni,
+              uzunluk: Math.max((k.uzunluk ?? 0) + (doldu ? 0 : 15_000), yeni - Date.now()),
+            };
+          })
+        }
       >
         +15 sn
       </button>

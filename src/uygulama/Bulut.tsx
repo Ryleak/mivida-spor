@@ -153,7 +153,6 @@ export default function Bulut({ durum, bugun, degistir }: EkranOzellik) {
   return (
     <section class="kutu">
       {onay}
-      <h2>Buluta otomatik kayıt</h2>
       {!bagli ? (
         <>
           <p class="soluk">

@@ -1,7 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { useSurukle } from './useSurukle';
 
-/** Alttan açılan pencere; dışına dokununca, Esc ile ya da Kapat ile kapanır. */
+/** Alttan açılan pencere; dışına dokununca, Esc ile, Kapat ile ya da aşağı çekince kapanır. */
 export default function Pencere({
   baslik,
   kapat,
@@ -33,7 +34,12 @@ export default function Pencere({
   }, []);
   // Tarayıcının onay kutusu telefonda sessizce engellenebiliyor; soru pencerenin içinde sorulur.
   const [soru, setSoru] = useState(false);
-  const kapan = () => ref.current?.close();
+  const { olaylar, indir } = useSurukle(ref, () => {
+    if (birakma === undefined) return true;
+    setSoru(true);
+    return false;
+  });
+  const kapan = () => (tam ? ref.current?.close() : indir());
   const dene = () => (birakma === undefined ? kapan() : setSoru(true));
   return (
     <dialog
@@ -42,15 +48,14 @@ export default function Pencere({
       aria-label={baslik}
       onClose={kapat}
       onCancel={(e) => {
-        if (birakma === undefined) return;
         e.preventDefault();
-        setSoru(true);
+        dene();
       }}
       onClick={(e) => {
         if (e.target === ref.current) dene();
       }}
     >
-      <div class="pencere-ust">
+      <div class="pencere-ust" {...(tam ? {} : olaylar)}>
         {!tam && <div class="tutamac" aria-hidden="true" />}
         {soru ? (
           <div role="alert">

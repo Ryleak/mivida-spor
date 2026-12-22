@@ -88,7 +88,7 @@ const sinirla = (n: number) => Math.min(999, Math.max(0, n));
 export const setiDuzelt = (
   d: Durum,
   tarih: string,
-  h: Hareket,
+  h: Pick<Hareket, 'anahtar'>,
   set: number,
   yeni: Partial<YapilanSet>,
 ): Durum =>
@@ -104,7 +104,7 @@ export const setiDuzelt = (
   );
 
 /** Yanlışlıkla işaretlenen seti çıkarır. */
-export const setiSil = (d: Durum, tarih: string, h: Hareket, set: number): Durum =>
+export const setiSil = (d: Durum, tarih: string, h: Pick<Hareket, 'anahtar'>, set: number): Durum =>
   yaz(
     d,
     tarih,

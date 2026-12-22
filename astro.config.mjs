@@ -6,7 +6,13 @@ export default defineConfig({
   base: process.env.LIFE_BASE || '/',
   output: 'static',
   integrations: [preact()],
-  vite: { build: { assetsInlineLimit: 0 } },
+  vite: {
+    build: { assetsInlineLimit: 0 },
+    // Kas modelli stüdyo ayrı uygulamadır (ADR-0008); yerelde de yayındaki açılır.
+    server: {
+      proxy: { '/form-studyo': { target: 'https://ryleak.github.io', changeOrigin: true } },
+    },
+  },
   build: { inlineStylesheets: 'never' },
   security: {
     csp: {

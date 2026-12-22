@@ -166,8 +166,12 @@ function hareketParca(yazi: string) {
   return {
     ad: kalan
       .replace(/\s+/g, ' ')
-      .replace(/^[\s,.;:()\-–]+|[\s,.;:()\-–]+$/gu, '')
-      .replace(/(?:\s*,)+/g, ','),
+      // Sayılar çıkınca boşalan ayraç silinir; "(RDL)" gibi dolu ayraç addır, kalır.
+      .replace(/\([\s,.;:\-–]*\)/gu, ' ')
+      .replace(/[\s,.;:\-–]+\)/gu, ')')
+      .replace(/^[\s,.;:)\-–]+|[\s,.;:(\-–]+$/gu, '')
+      .replace(/(?:\s*,)+/g, ',')
+      .replace(/\s+/g, ' '),
     hedef,
     set: set ? Number(set[1]) : null,
     dinlenme,

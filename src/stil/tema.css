@@ -31,6 +31,8 @@
   --sahne-soluk: #a1a1aa;
   --kotu: #c41d24;
   --hardal: #f59e0b;
+  /* Hardal dolgunun üstündeki yazı; iki temada da koyudur. */
+  --hardal-ust: #111114;
   --golge: 0 2px 10px rgba(0, 0, 0, 0.04);
   --golge-ust: 0 6px 24px rgba(0, 0, 0, 0.08);
   color-scheme: light;
@@ -176,6 +178,9 @@ h2 {
   transition:
     transform 0.12s ease,
     opacity 0.12s ease;
+}
+.icerik > .dugme {
+  align-self: start;
 }
 .dugme:active {
   transform: scale(0.98);

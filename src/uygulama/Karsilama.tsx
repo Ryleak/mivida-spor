@@ -31,7 +31,9 @@ export default function Karsilama({
           </p>
         )
       )}
-      <p class="soluk">Eski Mivida’yı kullandıysan oradan yedek al, burada Ayarlar’dan yükle.</p>
+      <a class="baglanti" href="#ayar-yedek">
+        Eski kaydını yedekten yükle
+      </a>
       {ornek && (
         <button type="button" class="dugme ikincil" onClick={ornek}>
           Önce örnekle dene

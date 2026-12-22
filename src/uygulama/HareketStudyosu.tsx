@@ -39,6 +39,20 @@ export default function HareketStudyosu({ ilkId }: { ilkId: string }) {
   }, []);
 
   useEffect(() => {
+    // Stüdyo yayında değilse bekletmeden, çerçevede hata sayfası göstermeden uygulamadakine geçilir.
+    let birakildi = false;
+    void fetch(src.split('#')[0] ?? src, { method: 'HEAD' })
+      .then((y) => y.ok)
+      .catch(() => false)
+      .then((ulasildi) => {
+        if (!ulasildi && !birakildi) setYedek(true);
+      });
+    return () => {
+      birakildi = true;
+    };
+  }, []);
+
+  useEffect(() => {
     if (hazir || yedek) return;
     const z = setTimeout(() => setYedek(true), BEKLEME_MS);
     return () => clearTimeout(z);
@@ -63,7 +77,7 @@ export default function HareketStudyosu({ ilkId }: { ilkId: string }) {
     return (
       <>
         <p class="soluk" role="status">
-          Kas modelli stüdyoya ulaşılamadı, internet gerekiyor. Uygulamadaki sade gösterim açıldı.
+          Kas modelli stüdyoya ulaşılamadı. Uygulamadaki sade gösterim açıldı.
           {ilkId === ICE_SIKISTIRMA &&
             ' Burada yalnız dışa açma var; sen dizlerini ters yönde, içe doğru sıkıştır.'}
         </p>
@@ -82,7 +96,7 @@ export default function HareketStudyosu({ ilkId }: { ilkId: string }) {
         class="studyo-cerceve"
         title="Hareket stüdyosu"
         src={src}
-        style={{ height: `${boy ?? 640}px` }}
+        style={{ height: `${boy ?? 640}px`, visibility: hazir ? 'visible' : 'hidden' }}
       />
       {boy !== null && acilan !== null && !yalnizStudyoda(acilan) && (
         <section class="kutu">

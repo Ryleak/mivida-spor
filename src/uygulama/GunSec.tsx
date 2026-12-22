@@ -7,11 +7,14 @@ export default function GunSec({
   bugunku,
   sec,
   etiket,
+  yapildi,
 }: {
   secili: number;
   bugunku: number;
   sec: (g: number) => void;
   etiket: (g: number) => string;
+  /** Bu hafta o gün antrenman yapıldıysa işaretlenir. */
+  yapildi?: (g: number) => boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -24,7 +27,14 @@ export default function GunSec({
     <div class="hafta" ref={ref} role="group" aria-label="Gün">
       {HAFTA.map((g) => (
         <button key={g} type="button" aria-pressed={g === secili} onClick={() => sec(g)}>
-          <b>{g === bugunku ? 'Bugün' : GUN_KISA[g]}</b>
+          <b>
+            {g === bugunku ? 'Bugün' : GUN_KISA[g]}
+            {yapildi?.(g) && (
+              <svg class="gun-tik" viewBox="0 0 24 24" role="img" aria-label="yapıldı">
+                <path d="M5 12.5l4.2 4.2L19 7.5" />
+              </svg>
+            )}
+          </b>
           <small>{etiket(g)}</small>
         </button>
       ))}

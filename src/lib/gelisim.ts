@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Durum } from './depo';
+import { HAZIR_SPOR_SABLONLARI } from './hareketler';
 import { sporOku } from './program';
 import { gunEkle } from './tarih';
 
@@ -34,14 +35,29 @@ export const olcuSerisi = (d: Durum, olcu: Olcu): Nokta[] =>
     }),
   );
 
-/** Hareket anahtarı → programda yazılan adı. */
-export function hareketAdlari(d: Durum): Map<string, string> {
-  const ad = new Map<string, string>();
-  for (const metin of Object.values(d.program?.spor ?? {}))
+function adlariEkle(ad: Map<string, string>, metinler: Iterable<string>): Map<string, string> {
+  for (const metin of metinler)
     for (const h of sporOku(metin).hareketler)
       ad.set(h.anahtar, h.adlar.map((x) => x.ad).join(' + '));
   return ad;
 }
+let hazirAdlar: Map<string, string> | null = null;
+
+/**
+ * Hareket anahtarı → programda yazılan adı. Program değişince eski kayıtlar adsız kalmasın diye
+ * hazır programlardaki adlar da bilinir.
+ */
+export function hareketAdlari(d: Durum): Map<string, string> {
+  hazirAdlar ??= adlariEkle(
+    new Map(),
+    HAZIR_SPOR_SABLONLARI.flatMap((s) => Object.values(s.spor)),
+  );
+  return adlariEkle(new Map(hazirAdlar), Object.values(d.program?.spor ?? {}));
+}
+
+/** Adı artık hiçbir yerde yazmayan hareket, anahtarının baş harfi büyütülerek gösterilir. */
+export const adBul = (adlar: ReadonlyMap<string, string>, anahtar: string): string =>
+  adlar.get(anahtar) ?? anahtar.charAt(0).toLocaleUpperCase('tr') + anahtar.slice(1);
 
 /** Hareketlerin ağırlık geçmişi; en son çalışılan başta. */
 export function agirlikSerileri(d: Durum): { anahtar: string; ad: string; seri: Nokta[] }[] {
@@ -51,7 +67,7 @@ export function agirlikSerileri(d: Durum): { anahtar: string; ad: string; seri: 
     for (const [k, deger] of Object.entries(g.kg ?? {}))
       if (deger > 0) seriler.set(k, [...(seriler.get(k) ?? []), { tarih, deger }]);
   return [...seriler]
-    .map(([k, l]) => ({ anahtar: k, ad: ad.get(k) ?? k, seri: sirala(l) }))
+    .map(([k, l]) => ({ anahtar: k, ad: adBul(ad, k), seri: sirala(l) }))
     .sort((a, b) => (b.seri.at(-1)?.tarih ?? '').localeCompare(a.seri.at(-1)?.tarih ?? ''));
 }
 

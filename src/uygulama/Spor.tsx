@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { adresYap } from '../lib/adres';
 import {
   agirlikliMi,
@@ -14,13 +14,16 @@ import {
   tekrarAraligi,
   yapilanSetler,
 } from '../lib/antrenman';
-import { setlerYaz } from '../lib/gecmis';
-import { gunKaydi, oncekiKayit } from '../lib/gunluk';
+import { ayarOku } from '../lib/ayar';
+import { setKisa, setlerYaz, tekrarBasi } from '../lib/gecmis';
+import { haftaBasi, haftaOzeti } from '../lib/gelisim';
+import { gunKaydi, oncekiKayit, takviyeDurumu } from '../lib/gunluk';
 import { HAZIR_SPOR_SABLONLARI } from '../lib/hareketler';
 import { animasyonKimligi, isinmaSirasi } from '../lib/studyo';
 import { baslat, duraklat, gecenSaniye, sifirla } from '../lib/kronometre';
 import { bolgeBul, GUNLER, HAFTA, haftaninGunu, sporOku, type Hareket } from '../lib/program';
 import { gunFarki } from '../lib/tarih';
+import AntrenmanOzeti from './AntrenmanOzeti';
 import Beden from './Beden';
 import GunSec from './GunSec';
 import type { EkranOzellik } from './ortak';
@@ -28,6 +31,7 @@ import Kart from './Kart';
 import Pencere from './Pencere';
 import ProgramDuzenle from './ProgramDuzenle';
 import { sesiHazirla, useKronometre } from './Sayac';
+import SetAyar, { ayariGoster } from './SetAyar';
 
 const PLAKALAR: [number, string][] = [
   [70, '#d9482f'],
@@ -70,9 +74,9 @@ function useIdmanBaslat({ durum, bugun, degistir }: EkranOzellik) {
   };
 }
 
-/** "dün", "3 gün önce", "2 hafta önce". */
+/** "Dün", "3 gün önce", "2 hafta önce". */
 const neZaman = (gun: number): string =>
-  gun <= 1 ? 'dün' : gun < 14 ? `${gun} gün önce` : `${Math.round(gun / 7)} hafta önce`;
+  gun <= 1 ? 'Dün' : gun < 14 ? `${gun} gün önce` : `${Math.round(gun / 7)} hafta önce`;
 
 /** "00:00:13" biçiminde geçen süre. */
 const sureYaz = (sn: number): string => {
@@ -83,48 +87,52 @@ const sureYaz = (sn: number): string => {
   return [sa, dk, k].map((x) => String(x).padStart(2, '0')).join(':');
 };
 
-/** Eksi, sayı, artı. */
-function SayiAyari({
-  ad,
-  birim,
-  deger,
-  adim,
-  yap,
+/** Hareket numaraları tek satırdadır; açık olan ortaya kayar. */
+function HareketSeridi({
+  hareketler,
+  acik,
+  bittiMi,
+  ac,
 }: {
-  ad: string;
-  birim: 'kg' | 'tekrar';
-  deger: number;
-  adim: number;
-  yap: (n: number) => void;
+  hareketler: Hareket[];
+  acik: number;
+  bittiMi: (h: Hareket) => boolean;
+  ac: (sira: number) => void;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const serit = ref.current;
+    const d = serit?.children[acik];
+    if (serit && d instanceof HTMLElement)
+      serit.scrollTo({ left: d.offsetLeft - (serit.clientWidth - d.offsetWidth) / 2 });
+  }, [acik]);
   return (
-    <div class="kg">
-      <button
-        type="button"
-        aria-label={`${ad}: ${birim} azalt`}
-        onClick={() => yap(Math.max(0, deger - adim))}
-      >
-        −
-      </button>
-      <label>
-        <input
-          type="number"
-          inputMode={birim === 'kg' ? 'decimal' : 'numeric'}
-          min="0"
-          step="any"
-          value={deger}
-          aria-label={`${ad}, ${birim}`}
-          onChange={(e) => {
-            const n = e.currentTarget.valueAsNumber;
-            if (Number.isFinite(n) && n >= 0) yap(n);
-          }}
-        />
-        {birim}
-      </label>
-      <button type="button" aria-label={`${ad}: ${birim} artır`} onClick={() => yap(deger + adim)}>
-        +
-      </button>
+    <div class="hareket-serit" ref={ref} role="group" aria-label="Hareketler">
+      {hareketler.map((h, i) => (
+        <button
+          key={h.anahtar}
+          type="button"
+          class={`set ${i === acik ? 'secili' : ''}`}
+          aria-pressed={bittiMi(h)}
+          aria-current={i === acik ? 'step' : undefined}
+          aria-label={`${i + 1}. hareket, ${hareketAdiYaz(h)}${bittiMi(h) ? ', bitti' : ''}`}
+          onClick={() => ac(i)}
+        >
+          {i + 1}
+        </button>
+      ))}
     </div>
+  );
+}
+
+function Izle({ sahne, ad }: { sahne: string; ad: string }) {
+  return (
+    <a class="izle" href={adresYap('studyo', sahne)} aria-label={`${ad}: nasıl yapılır, izle`}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M8 5.5v13l10.5-6.5z" />
+      </svg>
+      İzle
+    </a>
   );
 }
 
@@ -144,6 +152,8 @@ export default function Spor(p: EkranOzellik) {
   const [duzenle, setDuzenle] = useState(false);
   const [sablonAcik, setSablonAcik] = useState(false);
   const [sifirlaAcik, setSifirlaAcik] = useState(false);
+  const [bosBitir, setBosBitir] = useState(false);
+  const ayar = ayarOku(durum);
   const [saat, saatYaz] = useKronometre(bugun);
   const [, ciz] = useState(0);
   // Düzeltilen set; seçilmediyse son yapılan.
@@ -213,7 +223,9 @@ export default function Spor(p: EkranOzellik) {
     const simdi = Date.now();
     saatYaz((k) => ({
       ...(sonSet ? duraklat(k, simdi) : n > onceki ? baslat(k, simdi) : k),
-      bitis: n > onceki && h.dinlenme > 0 && !sonSet ? simdi + h.dinlenme * 1000 : null,
+      ...(ayar.otoDinlenme && n > onceki && h.dinlenme > 0 && !sonSet
+        ? { bitis: simdi + h.dinlenme * 1000, uzunluk: h.dinlenme * 1000 }
+        : { bitis: null }),
     }));
   };
   const saatiDurdur = () => saatYaz((k) => ({ ...duraklat(k, Date.now()), bitis: null }));
@@ -225,6 +237,7 @@ export default function Spor(p: EkranOzellik) {
     );
   };
   const antrenmaniBitir = () => {
+    setBosBitir(false);
     saatiDurdur();
     // Tek tek işaretlendiyse yapılmayan set yapılmış sayılmaz.
     const yeni = biten > 0 ? durum : hepsiniYaz(durum, bugun, a.hareketler, true);
@@ -272,6 +285,10 @@ export default function Spor(p: EkranOzellik) {
     setTasiAcik(false);
     setGun(hedef);
   };
+  const haftam = haftaOzeti(durum, haftaBasi(bugun));
+  const yapildi = (g: number) => (haftam.gunler[HAFTA.indexOf(g)]?.set ?? 0) > 0;
+  const takviye = takviyeDurumu(durum, bugun, aktifGun);
+  const programBos = !Object.values(durum.program?.spor ?? {}).some(Boolean);
   const gunEtiketi = (g: number) => {
     const x = sporOku(durum.program?.spor?.[g] ?? '');
     return x.ad || (x.hareketler.length > 0 ? `${x.hareketler.length} hareket` : 'Dinlenme');
@@ -293,28 +310,20 @@ export default function Spor(p: EkranOzellik) {
       <section key={h.anahtar} class={`kutu hareket ${tamam ? 'bitti' : ''}`}>
         <div class="hareket-bas">
           <div>
-            <p class="soluk">
-              {sira + 1}. hareket{h.adlar.length > 1 && h.set > 1 && ', süperset'}
-            </p>
-            {h.adlar.map((x) => {
-              const sahne = isinma ? null : animasyonKimligi(x.ad);
+            {/* Tek tek gösterimde numara üstteki şeritte zaten yazar. */}
+            {!tekTek && <p class="soluk">{sira + 1}. hareket</p>}
+            {h.adlar.map((x, i) => {
+              const sahne = isinma ? (i === 0 ? isinma : null) : animasyonKimligi(x.ad);
               return (
-                <div key={x.ad}>
-                  <h2>{x.ad}</h2>
-                  {x.hedef && h.adlar.length > 1 && <p class="soluk">{x.hedef}</p>}
-                  {sahne && (
-                    <a class="hareket-studyo-link" href={adresYap('studyo', sahne)}>
-                      Nasıl yapılır? İzle →
-                    </a>
-                  )}
+                <div key={x.ad} class="hareket-ad">
+                  <div>
+                    <h2>{x.ad}</h2>
+                    {x.hedef && h.adlar.length > 1 && <p class="soluk">{x.hedef}</p>}
+                  </div>
+                  {sahne && <Izle sahne={sahne} ad={x.ad} />}
                 </div>
               );
             })}
-            {isinma && (
-              <a class="hareket-studyo-link" href={adresYap('studyo', isinma)}>
-                Adım adım izle →
-              </a>
-            )}
           </div>
           {tamam && (
             <span class="hareket-tik" aria-label="Tamamlandı">
@@ -326,6 +335,7 @@ export default function Spor(p: EkranOzellik) {
         </div>
         <p class="soluk">
           {[
+            h.adlar.length > 1 && h.set > 1 && 'Süperset',
             `${h.set} set`,
             h.adlar.length === 1 && h.adlar[0]?.hedef,
             h.dinlenme > 0 && `${h.dinlenme} sn dinlenme`,
@@ -336,14 +346,14 @@ export default function Spor(p: EkranOzellik) {
         {onceki && (
           <p class="onceki">
             <a href={adresYap('hareket-gecmis', h.anahtar)}>
-              <b>Geçen sefer ({neZaman(gunFarki(onceki.tarih, bugun))}):</b>{' '}
+              <b>{neZaman(gunFarki(onceki.tarih, bugun))}:</b>{' '}
               {setlerYaz(yapilanSetler(gunKaydi(durum, onceki.tarih), h.anahtar))}
               <span> Geçmiş →</span>
             </a>
           </p>
         )}
         {artirabilirMi(h, onceki) && (
-          <p class="onceki iyi">Bütün setlerde üst sınıra ulaştın, ağırlığı artırabilirsin.</p>
+          <p class="onceki iyi">Üst sınıra ulaştın, ağırlığı artırabilirsin.</p>
         )}
         {buGun && (
           <div class={`setler ${agirlikli ? 'agirlikli' : ''}`}>
@@ -354,7 +364,7 @@ export default function Spor(p: EkranOzellik) {
               const deger = !agirlikli
                 ? String(i + 1)
                 : x
-                  ? `${kg > 0 ? kgYazi : ''}×${x.tekrar || '?'}`
+                  ? setKisa(x)
                   : kg > 0
                     ? `${kgYazi} kg`
                     : hedef
@@ -372,7 +382,10 @@ export default function Spor(p: EkranOzellik) {
                       ? `${i + 1}. set: ${kgYazi} kg, ${x.tekrar} tekrar. Düzelt`
                       : `${i + 1}. set${kg > 0 ? `, ${kgYazi} kg` : ''}`
                   }
-                  onClick={() => setIsaretle(h, i)}
+                  onClick={(e) => {
+                    ayariGoster(e.currentTarget);
+                    setIsaretle(h, i);
+                  }}
                 >
                   {agirlikli && <small>{i + 1}. set</small>}
                   <span>{deger}</span>
@@ -382,36 +395,18 @@ export default function Spor(p: EkranOzellik) {
           </div>
         )}
         {duzenlenenSet && (
-          <>
-            <div class="set-bas">
-              <b>{duzenlenen + 1}. set</b>
-              <button
-                type="button"
-                onClick={() => {
-                  setSecili(null);
-                  degistir(setiSil(durum, bugun, h, duzenlenen), `${duzenlenen + 1}. set silindi.`);
-                }}
-              >
-                Bu seti sil
-              </button>
-            </div>
-            <div class="set-ayar" key={duzenlenen}>
-              <SayiAyari
-                ad={`${hareketAdi}, ${duzenlenen + 1}. set`}
-                birim="kg"
-                deger={duzenlenenSet.kg}
-                adim={2.5}
-                yap={(kg) => degistir(setiDuzelt(durum, bugun, h, duzenlenen, { kg }))}
-              />
-              <SayiAyari
-                ad={`${hareketAdi}, ${duzenlenen + 1}. set`}
-                birim="tekrar"
-                deger={duzenlenenSet.tekrar}
-                adim={1}
-                yap={(tekrar) => degistir(setiDuzelt(durum, bugun, h, duzenlenen, { tekrar }))}
-              />
-            </div>
-          </>
+          <SetAyar
+            ad={hareketAdi}
+            sira={duzenlenen}
+            set={duzenlenenSet}
+            kgAdimi={ayar.kgAdimi}
+            tekrarBasi={tekrarBasi(durum, h.anahtar)}
+            duzelt={(yeni) => degistir(setiDuzelt(durum, bugun, h, duzenlenen, yeni))}
+            sil={() => {
+              setSecili(null);
+              degistir(setiSil(durum, bugun, h, duzenlenen), `${duzenlenen + 1}. set silindi.`);
+            }}
+          />
         )}
       </section>
     );
@@ -447,14 +442,21 @@ export default function Spor(p: EkranOzellik) {
   const acikBitti = acikHareket !== undefined && yapilan(acikHareket) >= acikHareket.set;
   const sonrakiHareket = sonrakiSira === undefined ? undefined : a.hareketler[sonrakiSira];
 
+  /** Hiç set işaretlenmediyse hepsini yapılmış saymadan önce sorar. */
+  const bitirSor = () => (biten > 0 ? antrenmaniBitir() : setBosBitir(true));
+
   return (
     <>
-      {!tekTek && <GunSec secili={gun} bugunku={bugunku} sec={setGun} etiket={gunEtiketi} />}
+      {!tekTek && (
+        <GunSec secili={gun} bugunku={bugunku} sec={setGun} etiket={gunEtiketi} yapildi={yapildi} />
+      )}
       <section class={`spor-ust ${tekTek ? 'tek' : ''}`}>
         <div>
-          <p class="soluk">
-            {!buGun ? GUNLER[gun] : gun === bugunku ? 'Bugün' : `Bugün · ${GUNLER[gun]} programı`}
-          </p>
+          {!(tekTek && gun === bugunku) && (
+            <p class="soluk">
+              {!buGun ? GUNLER[gun] : gun === bugunku ? 'Bugün' : `Bugün · ${GUNLER[gun]} programı`}
+            </p>
+          )}
           <h2>{a.ad || (a.hareketler.length > 0 ? 'Antrenman' : 'Dinlenme')}</h2>
           {buGun && toplam > 0 ? (
             <>
@@ -504,23 +506,24 @@ export default function Spor(p: EkranOzellik) {
           </div>
         )}
       </section>
+      {!tekTek && buGun && bitti && biten > 0 && (
+        <AntrenmanOzeti durum={durum} tarih={bugun} baslik="Bugünün özeti" />
+      )}
+      {!tekTek && takviye.kalan.length > 0 && (
+        <Kart
+          href="#takviye"
+          ad={`Takviye: ${takviye.hepsi.length - takviye.kalan.length} / ${takviye.hepsi.length} alındı`}
+          ozet={`Sırada: ${takviye.kalan[0]?.ad ?? ''}`}
+        />
+      )}
       {tekTek ? (
         <>
-          <div class="hareket-serit" role="group" aria-label="Hareketler">
-            {a.hareketler.map((h, i) => (
-              <button
-                key={h.anahtar}
-                type="button"
-                class={`set ${i === acikSira ? 'secili' : ''}`}
-                aria-pressed={yapilan(h) >= h.set}
-                aria-current={i === acikSira ? 'step' : undefined}
-                aria-label={`${i + 1}. hareket, ${hareketAdiYaz(h)}${yapilan(h) >= h.set ? ', bitti' : ''}`}
-                onClick={() => hareketAc(i)}
-              >
-                {i + 1}
-              </button>
-            ))}
-          </div>
+          <HareketSeridi
+            hareketler={a.hareketler}
+            acik={acikSira}
+            bittiMi={(h) => yapilan(h) >= h.set}
+            ac={hareketAc}
+          />
           {acikHareket && hareketKarti(acikHareket, acikSira)}
           {sonrakiHareket && sonrakiSira !== undefined && (
             <button
@@ -535,11 +538,7 @@ export default function Spor(p: EkranOzellik) {
             <button type="button" class="dugme ikincil" onClick={() => setListe(true)}>
               Tüm hareketler
             </button>
-            <button
-              type="button"
-              class={`dugme ${hepsiBitti ? '' : 'ikincil'}`}
-              onClick={antrenmaniBitir}
-            >
+            <button type="button" class={`dugme ${hepsiBitti ? '' : 'ikincil'}`} onClick={bitirSor}>
               Bitir
             </button>
           </div>
@@ -559,7 +558,7 @@ export default function Spor(p: EkranOzellik) {
                 <span class="anahtar-iz" aria-hidden="true" />
                 <span>Hepsini seç</span>
               </button>
-              <button type="button" class="dugme" disabled={bitti} onClick={antrenmaniBitir}>
+              <button type="button" class="dugme" disabled={bitti} onClick={bitirSor}>
                 {bitti ? 'Antrenman tamam' : 'Antrenmanı bitir'}
               </button>
             </div>
@@ -570,13 +569,13 @@ export default function Spor(p: EkranOzellik) {
             <div class="ikili">
               <button
                 type="button"
-                class={`dugme ${a.hareketler.length > 0 ? 'ikincil' : ''}`}
-                onClick={() => setDuzenle(true)}
+                class={`dugme ${programBos ? '' : 'ikincil'}`}
+                onClick={() => setSablonAcik(true)}
               >
-                {a.hareketler.length > 0 ? 'Günü düzenle' : 'Antrenman yaz'}
-              </button>
-              <button type="button" class="dugme ikincil" onClick={() => setSablonAcik(true)}>
                 Hazır program
+              </button>
+              <button type="button" class="dugme ikincil" onClick={() => setDuzenle(true)}>
+                {a.hareketler.length > 0 ? 'Günü düzenle' : 'Antrenman yaz'}
               </button>
               {a.hareketler.length > 0 && (
                 <button
@@ -625,6 +624,27 @@ export default function Spor(p: EkranOzellik) {
               Süreyi ve bugünün setlerini
             </button>
             <p class="soluk">Antrenman baştan başlar. Geçmiş günlere dokunulmaz.</p>
+          </div>
+        </Pencere>
+      )}
+      {bosBitir && (
+        <Pencere baslik="Hiç set işaretlemedin" kapat={() => setBosBitir(false)}>
+          <div class="sablon-liste">
+            <button type="button" class="dugme" onClick={antrenmaniBitir}>
+              Hepsini yaptım
+            </button>
+            <p class="soluk">Bütün setler geçen seferki ağırlıkla yazılır.</p>
+            <button
+              type="button"
+              class="dugme ikincil"
+              onClick={() => {
+                setBosBitir(false);
+                hepsiniSifirla();
+              }}
+            >
+              Kaydetmeden kapat
+            </button>
+            <p class="soluk">Bugün antrenman yapılmamış sayılır.</p>
           </div>
         </Pencere>
       )}

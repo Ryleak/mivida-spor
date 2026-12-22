@@ -1,9 +1,8 @@
 import { idmanGunu } from '../lib/antrenman';
 import { useState } from 'preact/hooks';
-import { gunKaydi, takviyeIsaretle } from '../lib/gunluk';
+import { gunKaydi, takviyeDurumu, takviyeIsaretle, takviyeIzliyor } from '../lib/gunluk';
 import { duzle } from '../lib/metin';
 import {
-  gununTakviyesi,
   haftaninGunu,
   idmanGunuMu,
   takviyeAdi,
@@ -22,6 +21,9 @@ import {
   takviyeRafi,
   type Takviye as Kayit,
 } from '../lib/takviye';
+import { adresYap } from '../lib/adres';
+import { gunEkle } from '../lib/tarih';
+import Kart from './Kart';
 import MiktarGirdi from './MiktarGirdi';
 import type { EkranOzellik } from './ortak';
 import Pencere from './Pencere';
@@ -105,34 +107,66 @@ export function HapGozu({ z, p }: { z: TakviyeZamani; p: EkranOzellik }) {
   );
 }
 
+/** O günün hap kutusu. */
+function HapKutusu(p: EkranOzellik) {
+  const gun = idmanGunu(p.durum, p.bugun);
+  const { hepsi } = takviyeDurumu(p.durum, p.bugun, gun);
+  const idman = idmanGunuMu(p.durum.program, gun);
+  const zamanlar = takviyeOku(p.durum.program?.takviye ?? '');
+  return (
+    <div class="hapkutu">
+      {hepsi.map((z) => (
+        <HapGozu key={z.ad} z={z} p={p} />
+      ))}
+      {hepsi.length < zamanlar.length && (
+        <p class="hapkutu-not">
+          {idman ? 'Dinlenme' : 'İdman'} gününde alınanlar burada gösterilmiyor.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Geçmiş bir günün takviyesi; unutulan işaret sonradan konur. */
+export function TakviyeGunu({ tarih, ...p }: EkranOzellik & { tarih: string }) {
+  if (!/^\d{4}-\d\d-\d\d$/.test(tarih) || tarih > p.bugun)
+    return <p class="soluk">Bu gün için takviye yok.</p>;
+  return (
+    <>
+      <p class="soluk">Aldıklarına dokun; stoktan da düşer.</p>
+      <HapKutusu {...p} bugun={tarih} />
+    </>
+  );
+}
+
 export default function Takviye(p: EkranOzellik) {
   const { durum } = p;
   const [duzenle, setDuzenle] = useState(false);
   const [secili, setSecili] = useState<string | null>(null);
   const zamanlar = takviyeOku(durum.program?.takviye ?? '');
-  const idman = idmanGunuMu(durum.program, idmanGunu(durum, p.bugun));
-  const bugunku = gununTakviyesi(zamanlar, idman);
+  const dun = gunEkle(p.bugun, -1);
+  const dunku = takviyeIzliyor(durum, p.bugun)
+    ? takviyeDurumu(durum, dun, idmanGunu(durum, dun)).kalan
+    : [];
   const raf = takviyeRafi(durum);
   const acik = secili === null ? undefined : raf.get(secili);
 
   return (
     <>
       {zamanlar.length > 0 ? (
-        <div class="hapkutu">
-          {bugunku.map((z) => (
-            <HapGozu key={z.ad} z={z} p={p} />
-          ))}
-          {bugunku.length < zamanlar.length && (
-            <p class="hapkutu-not">
-              {idman ? 'Dinlenme' : 'İdman'} gününde alınanlar bugün gösterilmiyor.
-            </p>
-          )}
-        </div>
+        <HapKutusu {...p} />
       ) : (
         <section class="kutu">
           <h2>Takviye programın boş</h2>
           <p class="soluk">Ne zaman ne aldığını yaz; hap kutun buna göre dolar.</p>
         </section>
+      )}
+      {dunku.length > 0 && (
+        <Kart
+          href={adresYap('takviye-gun', dun)}
+          ad="Dün eksik kaldı"
+          ozet={dunku.map((z) => z.ad).join(', ')}
+        />
       )}
       {raf.size > 0 && (
         <>

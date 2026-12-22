@@ -16,10 +16,14 @@ export default function Hatirlaticilar({ durum, degistir, bugun }: EkranOzellik)
   const ayar = durum.hatirlatici;
   const liste = hatirlaticilar(durum.program, ayar);
   const takvim = hatirlaticiTakvimi(liste, bugun);
-  if (liste.length === 0) return null;
+  if (liste.length === 0)
+    return (
+      <p class="soluk">
+        Önce antrenman ya da takviye programını yaz; saatleri burada seçip takvimine eklersin.
+      </p>
+    );
   return (
     <section class="kutu hatirlatici">
-      <h2>Takvim hatırlatıcısı</h2>
       <p class="soluk">
         Saatleri seç. Takvimine eklersen takvim tam vaktinde kilit ekranına bildirim gönderir ve her
         hafta kendiliğinden tekrarlar.

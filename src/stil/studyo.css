@@ -137,11 +137,11 @@
 }
 .studyo-parca.nefes-hold {
   background: var(--hardal);
-  color: var(--yazi);
+  color: var(--hardal-ust);
 }
 .studyo-parca.es {
   background: var(--soluk);
-  color: var(--ana-ust);
+  color: var(--bg);
 }
 .studyo-imlec {
   position: absolute;
@@ -157,6 +157,7 @@
 }
 .studyo-kaydir input {
   width: 100%;
+  min-height: 44px;
   accent-color: var(--ana);
 }
 .studyo-adimlar,
@@ -186,6 +187,7 @@
   color: var(--ana-ust);
 }
 .studyo-mini {
+  min-width: 44px;
   min-height: 44px;
   padding: 0 10px;
   border-radius: 10px;
@@ -211,7 +213,7 @@
 }
 .kas-rozet.yardimci {
   background: var(--hardal);
-  color: var(--yazi);
+  color: var(--hardal-ust);
 }
 .studyo-bilgi {
   display: grid;
@@ -229,19 +231,6 @@
   font-weight: 800;
   color: var(--ana-yazi);
   font-variant-numeric: tabular-nums;
-}
-.hareket-studyo-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 12px;
-  border-radius: 999px;
-  background: var(--yuz2);
-  border: 1px solid var(--cizgi);
-  font-size: var(--y-xs);
-  font-weight: 700;
-  text-decoration: none;
-  margin-top: 4px;
 }
 .nefes-kart {
   text-align: center;
@@ -270,7 +259,7 @@
 }
 .nefes-daire.nefes-hold {
   background: var(--hardal);
-  color: var(--yazi);
+  color: var(--hardal-ust);
 }
 .nefes-daire b {
   font-family: var(--font-baslik);

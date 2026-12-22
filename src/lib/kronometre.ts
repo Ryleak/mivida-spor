@@ -19,6 +19,8 @@ const sema = z.object({
   birikmis: z.number().min(0),
   /** Dinlenmenin biteceği an, ms. */
   bitis: z.number().nullable(),
+  /** Dinlenmenin toplam uzunluğu, ms; kalan çizgisi buna göre dolar. */
+  uzunluk: z.number().optional(),
 });
 export type Kronometre = z.infer<typeof sema>;
 

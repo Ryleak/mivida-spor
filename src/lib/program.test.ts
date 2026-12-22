@@ -21,6 +21,10 @@ describe('spor', () => {
     ['Tempolu yürüyüş 45 dk', ['Tempolu yürüyüş', '45 dk', 1, 0, null]],
     ['Pull up 2 set yapabildiğin kadar', ['Pull up', 'yapabildiğin kadar', 2, 60, null]],
     ['1. Barbell row 4x8-10', ['Barbell row', '8-10 tekrar', 4, 60, null]],
+    ['Romanian Deadlift (RDL) 3x6-8', ['Romanian Deadlift (RDL)', '6-8 tekrar', 3, 60, null]],
+    ['Lateral Raise (Cable / DB) 3x12', ['Lateral Raise (Cable / DB)', '12 tekrar', 3, 60, null]],
+    ['Lunge (3x10, 60 sn)', ['Lunge', '10 tekrar', 3, 60, null]],
+    ['Row (tek kol, 3x10)', ['Row (tek kol)', '10 tekrar', 3, 60, null]],
   ])('%s', (metin, beklenen) => {
     const h = sporOku(metin).hareketler;
     expect(h).toHaveLength(1);

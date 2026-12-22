@@ -1,4 +1,5 @@
 import { hareketAdlari } from '../lib/gelisim';
+import { ayarOku } from '../lib/ayar';
 import { sifirla } from '../lib/kronometre';
 import { bosMu, ornekDurum, ornekOnerilir } from '../lib/ornek';
 import '../stil/mutfak.css';
@@ -6,24 +7,27 @@ import '../stil/program.css';
 import '../stil/modul.css';
 import '../stil/studyo.css';
 import '../stil/bilgi.css';
+import '../stil/ayarlar.css';
 import { AntrenmanGecmisi, AntrenmanGunu, HareketGecmisi } from './Antrenmanlar';
 import Ayarlar from './Ayarlar';
 import Bilgi, { BilgiKonu, bilgiBasligi } from './Bilgi';
-import { BulutUyarisi } from './Bulut';
+import Bulut, { BulutUyarisi } from './Bulut';
 import Gelisim from './Gelisim';
 import HareketStudyosu from './HareketStudyosu';
 import Hatirlaticilar from './Hatirlaticilar';
 import Kabuk, { type Sekme } from './Kabuk';
 import Karsilama from './Karsilama';
+import Kurulum from './Kurulum';
 import KurtarmaUyarisi from './KurtarmaUyarisi';
 import Nefes from './Nefes';
 import OrnekUyarisi from './OrnekUyarisi';
-import ProgramAyari from './ProgramAyari';
+import { ProgramYapistir } from './ProgramDuzenle';
 import DinlenmeSayaci, { useKronometre } from './Sayac';
 import Spor from './Spor';
-import Takviye from './Takviye';
-import { useAdres } from './useAdres';
+import Takviye, { TakviyeGunu } from './Takviye';
+import { geriDon, useAdres } from './useAdres';
 import { useDurum } from './useDurum';
+import Yedek from './Yedek';
 import YedekKarti from './YedekKarti';
 
 const SEKMELER: readonly Sekme[] = [
@@ -62,7 +66,14 @@ const EKRANLAR = {
   'hareket-gecmis': { ad: 'Hareket geçmişi', ust: 'spor' },
   /** Bilgi konusu; detay: konu kimliği. */
   'bilgi-konu': { ad: 'Bilgi', ust: 'bilgi' },
+  /** Geçmiş günün takviyesi; detay: "2026-12-15". */
+  'takviye-gun': { ad: 'Takviye', ust: 'takviye' },
   ayarlar: { ad: 'Ayarlar', ust: 'spor' },
+  'ayar-program': { ad: 'Bütün haftayı yaz', ust: 'ayarlar' },
+  'ayar-hatirlatici': { ad: 'Takvim hatırlatıcısı', ust: 'ayarlar' },
+  'ayar-yedek': { ad: 'Yedek', ust: 'ayarlar' },
+  'ayar-bulut': { ad: 'Otomatik bulut kaydı', ust: 'ayarlar' },
+  'ayar-kurulum': { ad: 'Ana ekrana ekle', ust: 'ayarlar' },
 } as const satisfies Record<string, { ad: string; ust?: string }>;
 type Ekran = keyof typeof EKRANLAR;
 
@@ -73,10 +84,16 @@ const gunAdi = (tarih: string) =>
     month: 'long',
   });
 
+/** Alt sayfanın bağlı olduğu sekme. */
+const sekmesi = (e: Ekran): Ekran => {
+  const b = EKRANLAR[e];
+  return 'ust' in b ? sekmesi(b.ust) : e;
+};
+
 export default function Uygulama() {
   const { ekran, detay } = useAdres(EKRANLAR, 'spor');
   const { durum, bugun, degistir, bildirim } = useDurum();
-  const [, saatYaz] = useKronometre(bugun);
+  const [saat, saatYaz] = useKronometre(bugun);
   const ortak = { durum, bugun, degistir };
   const saatiSifirla = () => saatYaz(() => sifirla(bugun));
 
@@ -85,23 +102,24 @@ export default function Uygulama() {
   const baslik =
     (ekran === 'antrenman-gun'
       ? durum.gunluk?.[detay] && gunAdi(detay)
-      : ekran === 'hareket-gecmis'
-        ? hareketAdlari(durum).get(detay)
-        : ekran === 'bilgi-konu'
-          ? bilgiBasligi(detay)
-          : '') || bilgi.ad;
-  const sekme = ekran === 'antrenman-gun' ? 'spor' : (bilgi.ust ?? ekran);
+      : ekran === 'takviye-gun'
+        ? /^\d{4}-\d\d-\d\d$/.test(detay) && gunAdi(detay)
+        : ekran === 'hareket-gecmis'
+          ? hareketAdlari(durum).get(detay)
+          : ekran === 'bilgi-konu'
+            ? bilgiBasligi(detay)
+            : '') || bilgi.ad;
 
   return (
     <Kabuk
       sekmeler={SEKMELER}
-      aktif={sekme}
+      aktif={sekmesi(ekran)}
       baslik={baslik}
       ustYazi={ekran === 'spor' ? gunAdi(bugun) : undefined}
-      geri={ust && { href: `#${ust}`, ad: EKRANLAR[ust].ad }}
+      geri={ust && { href: `#${ust}` }}
       bildirim={bildirim}
       geriAl={degistir}
-      cubukUstu={<DinlenmeSayaci bugun={bugun} />}
+      cubukUstu={<DinlenmeSayaci bugun={bugun} ayar={ayarOku(durum)} />}
     >
       {ekran === 'spor' && (
         <>
@@ -119,7 +137,9 @@ export default function Uygulama() {
             />
           )}
           <Spor {...ortak} />
-          {!durum.ornek && <YedekKarti gunler={Object.keys(durum.gunluk ?? {})} bugun={bugun} />}
+          {!durum.ornek && saat.baslangic === null && (
+            <YedekKarti gunler={Object.keys(durum.gunluk ?? {})} bugun={bugun} />
+          )}
         </>
       )}
       {ekran === 'takviye' && <Takviye {...ortak} />}
@@ -127,22 +147,26 @@ export default function Uygulama() {
       {ekran === 'gelisim' && <Gelisim {...ortak} />}
       {ekran === 'bilgi' && <Bilgi />}
       {ekran === 'nefes' && <Nefes />}
-      {ekran === 'antrenmanlar' && <AntrenmanGecmisi durum={durum} />}
-      {ekran === 'antrenman-gun' && <AntrenmanGunu durum={durum} tarih={detay} />}
+      {ekran === 'antrenmanlar' && <AntrenmanGecmisi {...ortak} />}
+      {ekran === 'antrenman-gun' && <AntrenmanGunu key={detay} {...ortak} tarih={detay} />}
       {ekran === 'hareket-gecmis' && (
         <HareketGecmisi durum={durum} anahtar={detay} ad={baslik} bugun={bugun} />
       )}
       {ekran === 'bilgi-konu' && <BilgiKonu id={detay} />}
-      {ekran === 'ayarlar' && (
-        <Ayarlar
+      {ekran === 'ayarlar' && <Ayarlar {...ortak} silince={saatiSifirla} />}
+      {ekran === 'takviye-gun' && <TakviyeGunu {...ortak} tarih={detay} />}
+      {ekran === 'ayar-program' && (
+        <ProgramYapistir
           {...ortak}
-          ust={<ProgramAyari {...ortak} aciklama="Antrenman ve takviyeni tek seferde yapıştır." />}
-          silinecekler="Programın, antrenman kayıtların, takviyelerin ve ölçülerin"
-          silince={saatiSifirla}
-        >
-          <Hatirlaticilar {...ortak} />
-        </Ayarlar>
+          kapat={() => {
+            if (!geriDon()) location.hash = '#ayarlar';
+          }}
+        />
       )}
+      {ekran === 'ayar-hatirlatici' && <Hatirlaticilar {...ortak} />}
+      {ekran === 'ayar-yedek' && <Yedek {...ortak} />}
+      {ekran === 'ayar-bulut' && <Bulut {...ortak} />}
+      {ekran === 'ayar-kurulum' && <Kurulum />}
     </Kabuk>
   );
 }

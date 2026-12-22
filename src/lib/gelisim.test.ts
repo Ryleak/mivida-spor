@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { bosDurum, type Durum } from './depo';
-import { agirlikSerileri, haftaBasi, haftaOzeti, olcumSil, olcumYaz, olcuSerisi } from './gelisim';
+import {
+  adBul,
+  agirlikSerileri,
+  haftaBasi,
+  hareketAdlari,
+  haftaOzeti,
+  olcumSil,
+  olcumYaz,
+  olcuSerisi,
+} from './gelisim';
 
 const bos = (): Durum => bosDurum();
 
@@ -43,8 +52,15 @@ describe('gelişim', () => {
       },
     };
     expect(agirlikSerileri(d).map((x) => [x.ad, x.seri.map((n) => n.deger)])).toEqual([
-      ['squat', [55, 60]],
-      ['press', [30]],
+      ['Squat', [55, 60]],
+      ['Press', [30]],
     ]);
+  });
+
+  it('program değişince eski hareketin adı okunur kalır', () => {
+    const adlar = hareketAdlari({ ...bos(), program: { spor: { '1': 'Leg extension 3x12' } } });
+    expect(adBul(adlar, 'leg extension')).toBe('Leg extension');
+    expect(adBul(adlar, 'romanian deadlift rdl')).toBe('Romanian Deadlift (RDL)');
+    expect(adBul(adlar, 'ip atlama')).toBe('İp atlama');
   });
 });

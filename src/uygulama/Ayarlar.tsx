@@ -1,91 +1,41 @@
+import { version } from '../../package.json';
 import { useState } from 'preact/hooks';
-import type { ComponentChildren } from 'preact';
-import { bosDurum, disaAktar, iceAktar } from '../lib/depo';
+import { ayarOku, ayarYaz, KG_ADIMLARI } from '../lib/ayar';
+import { bosDurum } from '../lib/depo';
 import { gistAyariOku } from '../lib/gist';
-import { UYGULAMA } from '../lib/kimlik';
-import { safariSekmesi, yedekAlindi } from '../lib/yedekHatirlat';
-import Bulut from './Bulut';
-import type { EkranOzellik } from './ortak';
-import { indir } from './indir';
+import { hatirlaticilar } from '../lib/hatirlatici';
+import { idmanGunuMu, HAFTA } from '../lib/program';
+import { AyarAnahtari, AyarGrubu, AyarSayfasi, AyarSecimi } from './AyarSatir';
+import { kuruluMu } from './Kurulum';
 import { useOnay } from './Onay';
+import type { EkranOzellik } from './ortak';
 import { ayarKaydet, bulut } from './otoKayit';
+import { cal, sesiHazirla } from './Sayac';
+import { temaOku, temaSec } from './tema';
+import { yedekYazisi } from './Yedek';
 
-type Tema = 'acik' | 'koyu';
-
-/** Telefonda paylaşım penceresi ("Dosyalara Kaydet"), bilgisayarda indirme. */
-async function yedekVer(icerik: string, ad: string) {
-  const dosya = new File([icerik], ad, { type: 'application/json' });
-  if (
-    matchMedia('(pointer: coarse)').matches &&
-    'canShare' in navigator &&
-    navigator.canShare({ files: [dosya] })
-  ) {
-    try {
-      await navigator.share({ files: [dosya] });
-      return true;
-    } catch (e) {
-      if (e instanceof DOMException && e.name === 'AbortError') return false;
-    }
-  }
-  indir(icerik, ad, 'application/json');
-  return true;
-}
-
-/** Tema, yedek, bulut ve silme; uygulamaya özel bölümler araya girer. */
+/** Sık değişen ayar burada tek dokunuştur; uzun işlerin kendi sayfası vardır. */
 export default function Ayarlar({
-  ust,
-  silinecekler,
+  durum,
+  bugun,
+  degistir,
   silince,
-  children,
-  ...p
 }: EkranOzellik & {
-  /** En üstteki bölümler. */
-  ust?: ComponentChildren;
-  /** Silme sorusunda sayılanlar: "Programın, kayıtların". */
-  silinecekler: string;
   /** Bütün veriler silinirken durum dışındaki kayıtları da temizler. */
-  silince?: () => void;
-  children?: ComponentChildren;
+  silince: () => void;
 }) {
-  const { durum, bugun, degistir } = p;
   const [sor, onay] = useOnay();
-  const [tema, setTema] = useState(document.documentElement.dataset['tema'] as Tema);
-  const [mesaj, setMesaj] = useState<{ metin: string; hata: boolean } | null>(null);
-
-  function temaSec(yeni: Tema) {
-    document.documentElement.dataset['tema'] = yeni;
-    document
-      .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', getComputedStyle(document.body).getPropertyValue('--bg').trim());
-    localStorage.setItem(`${UYGULAMA.id}:tema`, yeni);
-    setTema(yeni);
-  }
-
-  async function yedektenAl(girdi: HTMLInputElement) {
-    const dosya = girdi.files?.[0];
-    if (!dosya) return;
-    try {
-      const yeni = iceAktar(await dosya.text());
-      if (
-        await sor(
-          'Yedekten yüklensin mi?',
-          'Bu cihazdaki veriler yedektekiyle değiştirilecek.',
-          'Yükle',
-        )
-      ) {
-        if (degistir(yeni)) setMesaj({ metin: 'Yedek geri yüklendi.', hata: false });
-      }
-    } catch (e) {
-      setMesaj({ metin: e instanceof Error ? e.message : 'Dosya okunamadı.', hata: true });
-    }
-    girdi.value = '';
-  }
+  const [tema, setTema] = useState(temaOku);
+  const ayar = ayarOku(durum);
+  const yaz = (yeni: Parameters<typeof ayarYaz>[1]) => degistir(ayarYaz(durum, yeni));
+  const bagli = gistAyariOku(localStorage) !== null;
+  const idman = HAFTA.filter((g) => idmanGunuMu(durum.program, g)).length;
+  const hatirlatici = hatirlaticilar(durum.program, durum.hatirlatici).filter((h) => h.acik).length;
 
   async function hepsiniSil() {
-    const bagli = gistAyariOku(localStorage) !== null;
     const tamam = await sor(
       'Bütün veriler silinsin mi?',
-      `${silinecekler} bu cihazdan silinir. Saklamak istersen önce yedek al.${
+      `Programın, antrenman kayıtların, takviyelerin ve ölçülerin bu cihazdan silinir. Saklamak istersen önce yedek al.${
         bagli ? ' Buluttaki kayıt kalır, bağlantısı kesilir.' : ''
       }`,
       'Sil',
@@ -97,82 +47,108 @@ export default function Ayarlar({
       ayarKaydet(null);
       bulut.sifirla();
     }
-    silince?.();
+    silince();
     if (degistir(bosDurum(), 'Bütün veriler silindi.')) location.hash = '';
   }
 
   return (
-    <>
+    <div class="ayarlar">
       {onay}
-      {ust}
-      <section class="kutu">
-        <h2>Tema</h2>
-        <div class="ikili">
-          {(['acik', 'koyu'] as const).map((t) => (
-            <button
-              key={t}
-              type="button"
-              class={`dugme ${t === tema ? '' : 'ikincil'}`}
-              aria-pressed={t === tema}
-              onClick={() => temaSec(t)}
-            >
-              {t === 'acik' ? 'Açık' : 'Koyu'}
-            </button>
-          ))}
-        </div>
-      </section>
-      <section class="kutu">
-        <h2>Yedek</h2>
-        <p class="soluk">
-          Verilerin yalnız bu cihazda durur. Yedeği dosya olarak sakla. Eski Mivida’dan aldığın
-          yedeği de yükleyebilirsin; yalnız bu uygulamanın kısmı alınır.
-        </p>
-        <div class="ikili">
-          <button
-            type="button"
-            class="dugme"
-            onClick={() =>
-              void yedekVer(disaAktar(durum), `${UYGULAMA.id}-yedek-${bugun}.json`).then((t) => {
-                if (!t) return;
-                yedekAlindi(bugun);
-                setMesaj({ metin: 'Yedek hazırlandı.', hata: false });
-              })
-            }
-          >
-            Yedek al
-          </button>
-          <label class="dugme ikincil">
-            Yedekten yükle
-            <input
-              class="gizli"
-              type="file"
-              accept="application/json"
-              onChange={(e) => void yedektenAl(e.currentTarget)}
-            />
-          </label>
-        </div>
-        {safariSekmesi() && (
-          <p class="soluk">
-            iPhone’da Safari, uzun süre girmezsen verini silebilir. Önlemek için yedek al, Safari’de
-            Paylaş’a dokunup “Ana Ekrana Ekle”yi seç. Ana ekrandaki uygulama boş açılır; orada
-            “Yedekten yükle” ile verini geri getir.
-          </p>
+      <AyarGrubu baslik="Antrenman">
+        <AyarAnahtari
+          ad="Otomatik dinlenme"
+          aciklama="Set bitince sayaç başlar"
+          acik={ayar.otoDinlenme}
+          yap={(otoDinlenme) => yaz({ otoDinlenme })}
+        />
+        <AyarAnahtari
+          ad="Süre dolunca ses"
+          aciklama="Açınca bir kez çalar"
+          acik={ayar.ses}
+          yap={(ses) => {
+            yaz({ ses });
+            if (!ses) return;
+            sesiHazirla();
+            // Ses izni dokunuştan hemen sonra gelir.
+            setTimeout(() => cal({ ses: true, titresim: false }), 80);
+          }}
+        />
+        {'vibrate' in navigator && (
+          <AyarAnahtari
+            ad="Süre dolunca titreşim"
+            acik={ayar.titresim}
+            yap={(titresim) => {
+              yaz({ titresim });
+              if (titresim) cal({ ses: false, titresim });
+            }}
+          />
         )}
-        {mesaj && (
-          <p role="status" class={mesaj.hata ? 'kotu' : ''}>
-            {mesaj.metin}
-          </p>
+        {'wakeLock' in navigator && (
+          <AyarAnahtari
+            ad="Ekran açık kalsın"
+            aciklama="Antrenman saati çalışırken"
+            acik={ayar.ekranAcik}
+            yap={(ekranAcik) => yaz({ ekranAcik })}
+          />
         )}
-      </section>
-      <Bulut {...p} />
-      {children}
-      <section class="kutu">
-        <h2>Verileri sil</h2>
-        <p class="soluk">Baştan başlamak ya da bu cihazı bırakmak için.</p>
-        <button type="button" class="dugme ikincil" onClick={() => void hepsiniSil()}>
-          Bütün verileri sil
+        <AyarSecimi
+          ad="Ağırlık adımı (kg)"
+          secenekler={KG_ADIMLARI.map((n) => [n, n.toLocaleString('tr')] as const)}
+          secili={ayar.kgAdimi}
+          sec={(kgAdimi) => yaz({ kgAdimi })}
+        />
+      </AyarGrubu>
+      <AyarGrubu baslik="Görünüm">
+        <AyarSecimi
+          ad="Tema"
+          secenekler={
+            [
+              ['cihaz', 'Cihaz'],
+              ['acik', 'Açık'],
+              ['koyu', 'Koyu'],
+            ] as const
+          }
+          secili={tema}
+          sec={(t) => {
+            temaSec(t);
+            setTema(t);
+          }}
+        />
+      </AyarGrubu>
+      <AyarGrubu baslik="Program">
+        <AyarSayfasi
+          href="#ayar-program"
+          ad="Bütün haftayı yaz"
+          deger={idman > 0 ? `${idman} idman günü` : 'Boş'}
+        />
+        <AyarSayfasi
+          href="#ayar-hatirlatici"
+          ad="Takvim hatırlatıcısı"
+          deger={hatirlatici > 0 ? `${hatirlatici} saat` : 'Yok'}
+        />
+      </AyarGrubu>
+      <AyarGrubu baslik="Verilerin">
+        <AyarSayfasi href="#ayar-yedek" ad="Yedek" deger={yedekYazisi(bugun)} />
+        <AyarSayfasi
+          href="#ayar-bulut"
+          ad="Otomatik bulut kaydı"
+          deger={bagli ? 'Açık' : 'Kapalı'}
+        />
+        <button type="button" class="modul-satir sil-satir" onClick={() => void hepsiniSil()}>
+          <span>
+            <b>Bütün verileri sil</b>
+          </span>
         </button>
-      </section>
-    </>
+      </AyarGrubu>
+      <AyarGrubu baslik="Uygulama">
+        {!kuruluMu() && <AyarSayfasi href="#ayar-kurulum" ad="Ana ekrana ekle" />}
+        <div class="modul-satir">
+          <span>
+            <b>Sürüm</b>
+          </span>
+          <small class="ayar-deger">{version}</small>
+        </div>
+      </AyarGrubu>
+    </div>
   );
 }

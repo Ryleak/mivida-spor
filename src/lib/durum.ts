@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ayarSemasi } from './ayar';
 import { olcumlerSemasi } from './gelisim';
 import { gunKaydiSemasi } from './gunluk';
 import { hatirlaticiSemasi } from './hatirlatici';
@@ -27,6 +28,8 @@ export const durumSemasi = z.looseObject({
   olcumler: olcumlerSemasi.optional(),
   /** Takvim hatırlatıcılarının saatleri. */
   hatirlatici: hatirlaticiSemasi.optional(),
+  /** Antrenman tercihleri; yedekle birlikte taşınır. */
+  ayar: ayarSemasi.optional(),
 });
 export type Durum = z.infer<typeof durumSemasi>;
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bosDurum, type Durum } from './depo';
-import { takviyeIsaretle } from './gunluk';
+import { takviyeDurumu, takviyeIsaretle, takviyeIzliyor } from './gunluk';
 import { takviyeAdi, takviyeDozu } from './program';
 import { alimYaz, birimYaz, dozYaz, kutuEkle, takviyeRafi } from './takviye';
 
@@ -72,5 +72,22 @@ describe('takviye', () => {
       takviyeStok: { whey: 400 },
     };
     expect(takviyeRafi(d).get('whey')?.gun).toBe(35);
+  });
+});
+
+describe('günün takviyesi', () => {
+  const d = {
+    ...bosDurum(),
+    program: { spor: { '1': 'Squat 3x5' }, takviye: 'Sabah: D3\nİdman günü: kreatin 5 g' },
+    gunluk: { '2026-12-14': { takviye: ['Sabah'] } },
+  };
+  it('alınmayanı bulur; idman günü olmayanı saymaz', () => {
+    const p = takviyeDurumu(d, '2026-12-14', 1);
+    expect([p.hepsi.length, p.kalan.map((z) => z.ad)]).toEqual([2, ['İdman günü']]);
+    expect(takviyeDurumu(d, '2026-12-15', 2).hepsi).toHaveLength(1);
+  });
+  it('bir haftadır işaretlemeyene sorulmaz', () => {
+    expect(takviyeIzliyor(d, '2026-12-15')).toBe(true);
+    expect(takviyeIzliyor(d, '2026-12-25')).toBe(false);
   });
 });

@@ -3,6 +3,7 @@ import { useEffect } from 'preact/hooks';
 import type { Durum } from '../lib/depo';
 import { UYGULAMA } from '../lib/kimlik';
 import { yol } from '../lib/yol';
+import { geriDon } from './useAdres';
 import type { Bildirim } from './useDurum';
 
 export interface Sekme {
@@ -29,7 +30,7 @@ export default function Kabuk({
   baslik: string;
   ustYazi?: string | undefined;
   /** Yalnız alt sayfada; sekmelerin kendisinde yoktur. */
-  geri?: { href: string; ad: string } | undefined;
+  geri?: { href: string } | undefined;
   bildirim: Bildirim | null;
   geriAl: (d: Durum) => void;
   /** Alt çubuğun hemen üstünde, akışta yer kaplar. */
@@ -45,7 +46,15 @@ export default function Kabuk({
       <header class="ust">
         <div class={`ust-satir ${geri ? 'alt-sayfa' : ''}`}>
           {geri ? (
-            <a class="geri" href={geri.href} aria-label={`Geri: ${geri.ad}`}>
+            <a
+              class="geri"
+              href={geri.href}
+              aria-label="Geri"
+              onClick={(e) => {
+                // Nereden gelindiyse oraya; üst sayfa yalnız adres doğrudan açıldıysa.
+                if (geriDon()) e.preventDefault();
+              }}
+            >
               <svg class="ok" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M15 6l-6 6 6 6" />
               </svg>
