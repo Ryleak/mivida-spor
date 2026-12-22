@@ -1,0 +1,83 @@
+import { z } from 'zod';
+import type { Durum } from './depo';
+import { alimMiktari, takviyeAnahtari } from './takviye';
+
+/** Bir günde yapılanlar. */
+export const gunKaydiSemasi = z.looseObject({
+  /** Hareket → tamamlanan set sayısı. */
+  setler: z.record(z.string(), z.number()).optional(),
+  /** Hareket → o günün en ağır seti; setKg'den önceki kayıtlarda tek ağırlık budur. */
+  kg: z.record(z.string(), z.number()).optional(),
+  /** Hareket → her setin ağırlığı. */
+  setKg: z.record(z.string(), z.array(z.number().min(0))).optional(),
+  /** Hareket → her setin tekrarı; bilinmeyen 0. */
+  tekrar: z.record(z.string(), z.array(z.number().int().min(0))).optional(),
+  /** O günkü antrenmanın adı, süresi (sn) ve eksik setle de olsa bitirilip bitirilmediği. */
+  antrenman: z
+    .looseObject({
+      ad: z.string().optional(),
+      sn: z.number().min(0).optional(),
+      bitti: z.boolean().optional(),
+      /** Programın hangi günü yapıldı (0 pazar); yoksa tarihin kendi günü. */
+      gun: z.number().int().min(0).max(6).optional(),
+    })
+    .optional(),
+  takviye: z.array(z.string()).optional(),
+});
+export type GunKaydi = z.infer<typeof gunKaydiSemasi>;
+
+export const gunKaydi = (d: Durum, tarih: string): GunKaydi => d.gunluk?.[tarih] ?? {};
+
+export const gunYaz = (d: Durum, tarih: string, yeni: Partial<GunKaydi>): Durum => ({
+  ...d,
+  gunluk: { ...d.gunluk, [tarih]: { ...gunKaydi(d, tarih), ...yeni } },
+});
+
+/** Bu harekette en son yazılan ağırlık. */
+export function sonKg(d: Durum, anahtar: string, tarih: string): number | null {
+  const gunler = Object.keys(d.gunluk ?? {})
+    .filter((t) => t <= tarih)
+    .sort()
+    .reverse();
+  for (const t of gunler) {
+    const kg = d.gunluk?.[t]?.kg?.[anahtar];
+    if (kg !== undefined) return kg;
+  }
+  return null;
+}
+
+/** Bu hareketin bugünden önceki son kaydı: ağırlık, yapılan set, tekrarlar ve tarih. */
+export function oncekiKayit(
+  d: Durum,
+  anahtar: string,
+  bugun: string,
+): { tarih: string; kg: number; set: number; tekrar: number[] } | null {
+  const gunler = Object.keys(d.gunluk ?? {})
+    .filter((t) => t < bugun)
+    .sort()
+    .reverse();
+  for (const tarih of gunler) {
+    const g = d.gunluk?.[tarih];
+    const kg = g?.kg?.[anahtar];
+    const tekrar = g?.tekrar?.[anahtar] ?? [];
+    if ((kg !== undefined && kg > 0) || tekrar.some((n) => n > 0))
+      return { tarih, kg: kg ?? 0, set: g?.setler?.[anahtar] ?? 0, tekrar };
+  }
+  return null;
+}
+
+/** Takviye zamanını işaretler ya da geri alır; sayılan stoktan bir alım düşer ya da geri konur. */
+export function takviyeIsaretle(d: Durum, tarih: string, zaman: string, icerik: string[]): Durum {
+  const alinan = gunKaydi(d, tarih).takviye ?? [];
+  const geri = alinan.includes(zaman);
+  const stok = { ...d.takviyeStok };
+  for (const x of icerik) {
+    const k = takviyeAnahtari(x);
+    const var_ = stok[k];
+    const n = alimMiktari(d, x);
+    if (var_ !== undefined) stok[k] = Math.max(0, Math.round((var_ + (geri ? n : -n)) * 10) / 10);
+  }
+  return gunYaz({ ...d, takviyeStok: stok }, tarih, {
+    takviye: geri ? alinan.filter((z) => z !== zaman) : [...alinan, zaman],
+  });
+}

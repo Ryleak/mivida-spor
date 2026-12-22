@@ -1,0 +1,13 @@
+---
+import Taban from '../layouts/Taban.astro';
+import { UYGULAMA } from '../lib/kimlik';
+import Uygulama from '../uygulama/Uygulama';
+---
+
+<Taban baslik={UYGULAMA.ad}>
+  <Uygulama client:only="preact">
+    <p slot="fallback" class="icerik">
+      Açılıyor…
+    </p>
+  </Uygulama>
+</Taban>

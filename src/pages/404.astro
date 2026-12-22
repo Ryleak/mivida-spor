@@ -1,0 +1,14 @@
+---
+import Taban from '../layouts/Taban.astro';
+import { UYGULAMA } from '../lib/kimlik';
+import { yol } from '../lib/yol';
+---
+
+<Taban baslik={`Sayfa bulunamadı | ${UYGULAMA.ad}`}>
+  <main class="sayfa icerik">
+    <h1>Sayfa bulunamadı</h1>
+    <a class="dugme" href={yol()}>
+      Ana sayfaya dön
+    </a>
+  </main>
+</Taban>

@@ -1,0 +1,65 @@
+---
+import '@fontsource/barlow-condensed/600.css';
+import '@fontsource/barlow-condensed/700.css';
+import '@fontsource/barlow-condensed/800.css';
+import '@fontsource-variable/inter';
+import '../stil/tema.css';
+import { UYGULAMA } from '../lib/kimlik';
+import { yol } from '../lib/yol';
+
+interface Props {
+  baslik: string;
+  aciklama?: string;
+}
+const { baslik, aciklama = UYGULAMA.aciklama } = Astro.props;
+const adres = new URL(Astro.url.pathname, Astro.site).href;
+const gorsel = new URL(yol('paylasim.png'), Astro.site).href;
+---
+
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{baslik}</title>
+    <meta name="description" content={aciklama} />
+    <meta property="og:title" content={baslik} />
+    <meta property="og:description" content={aciklama} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={UYGULAMA.ad} />
+    <meta property="og:locale" content="tr_TR" />
+    <meta property="og:url" content={adres} />
+    <meta property="og:image" content={gorsel} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="627" />
+    <meta property="og:image:alt" content={UYGULAMA.ad} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href={adres} />
+    <meta name="theme-color" content="#fafafa" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content={UYGULAMA.ad} />
+    <link rel="manifest" href={yol('manifest.webmanifest')} />
+    <link rel="icon" href={yol('ikon.svg')} type="image/svg+xml" />
+    <link rel="apple-touch-icon" href={yol('ikon-192.png')} />
+    <script is:inline src={yol('tema.js')}></script>
+  </head>
+  <body>
+    <slot />
+    <script>
+      import { yol } from '../lib/yol';
+
+      if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+        window.addEventListener('load', async () => {
+          try {
+            await navigator.serviceWorker.register(yol('sw.js'), { scope: yol() });
+            const kayit = await navigator.serviceWorker.ready;
+            const dosyalar = performance.getEntriesByType('resource').map((k) => k.name);
+            kayit.active?.postMessage([location.href.split('#')[0], ...dosyalar]);
+          } catch {
+            // Çevrimdışı destek kurulamazsa site çevrimiçi çalışmaya devam eder.
+          }
+        });
+      }
+    </script>
+  </body>
+</html>
