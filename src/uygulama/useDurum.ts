@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { bosDurum, disaAktar, kaydet, oku, type Durum, type OkumaSorunu } from '../lib/depo';
 import { gistAyariOku, surumuUnut } from '../lib/gist';
 import { UYGULAMA } from '../lib/kimlik';
+import { kayitGunu, KRONOMETRE_ANAHTARI } from '../lib/kronometre';
 import { surumBul, yeniSurumVar } from '../lib/surum';
 import { bugunIso } from '../lib/tarih';
 import { yol } from '../lib/yol';
@@ -26,6 +27,15 @@ function ilkDurum(): { durum: Durum; sorun: OkumaSorunu } {
   }
 }
 
+/** Bugün; süren antrenman gece yarısını geçtiyse onun başladığı gün. */
+function gunuBul(): string {
+  try {
+    return kayitGunu(localStorage.getItem(KRONOMETRE_ANAHTARI), bugunIso(), Date.now());
+  } catch {
+    return bugunIso();
+  }
+}
+
 /** Kayıt, bugünün tarihi, bildirim; sürüm ve bulut denetimi. Uygulamada bir kez çağrılır. */
 export function useDurum() {
   const [ilk] = useState(ilkDurum);
@@ -35,7 +45,7 @@ export function useDurum() {
       ? { metin: 'Eski Mivida’daki kaydın buraya kopyalandı. Eskisi yerinde duruyor.' }
       : null,
   );
-  const [bugun, setBugun] = useState(() => bugunIso());
+  const [bugun, setBugun] = useState(gunuBul);
 
   useEffect(() => {
     // Başka sekmede yapılan değişiklik ezilmesin.
@@ -66,7 +76,7 @@ export function useDurum() {
     };
     const internetGeldi = () => void bulut.denetle();
     void bulut.basla(disaAktar(durum)).then(bulutBak);
-    const gunTazele = () => setBugun(bugunIso());
+    const gunTazele = () => setBugun(gunuBul());
     // Kullanırken yenilenmez; yalnız uygulamaya geri dönülünce.
     const donus = () => {
       gunTazele();

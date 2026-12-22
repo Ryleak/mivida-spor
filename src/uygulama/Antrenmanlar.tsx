@@ -7,6 +7,7 @@ import {
   antrenmaniSil,
   antrenmanGunleri,
   birAyOnce,
+  gucSerisi,
   gunDokumu,
   hareketGecmisi,
   setKisa,
@@ -24,7 +25,7 @@ import Cizgi from './Cizgi';
 import Kart from './Kart';
 import type { EkranOzellik } from './ortak';
 import Pencere from './Pencere';
-import SetAyar, { ayariGoster } from './SetAyar';
+import SetAyar, { ayariGoster, SetSil } from './SetAyar';
 
 const tarihYaz = (t: string) =>
   new Date(`${t}T00:00:00`).toLocaleDateString('tr', {
@@ -168,18 +169,23 @@ export function AntrenmanGunu({ durum, bugun, degistir, tarih }: EkranOzellik & 
               <p class="soluk">{setlerYaz(h.setler)}</p>
             )}
             {set && (
-              <SetAyar
-                ad={h.ad}
-                sira={sira}
-                set={set}
-                kgAdimi={kgAdimi}
-                tekrarBasi={tekrarBasi(durum, h.anahtar)}
-                duzelt={(yeni) => degistir(setiDuzelt(durum, tarih, h, sira, yeni))}
-                sil={() => {
-                  setSecili(null);
-                  degistir(setiSil(durum, tarih, h, sira), `${sira + 1}. set silindi.`);
-                }}
-              />
+              <>
+                <SetAyar
+                  ad={h.ad}
+                  sira={sira}
+                  set={set}
+                  kgAdimi={kgAdimi}
+                  tekrarBasi={tekrarBasi(durum, h.anahtar)}
+                  duzelt={(yeni) => degistir(setiDuzelt(durum, tarih, h, sira, yeni))}
+                />
+                <SetSil
+                  sira={sira}
+                  sil={() => {
+                    setSecili(null);
+                    degistir(setiSil(durum, tarih, h, sira), `${sira + 1}. set silindi.`);
+                  }}
+                />
+              </>
             )}
           </section>
         );
@@ -227,6 +233,7 @@ export function HareketGecmisi({
   const [son] = l;
   if (!son) return <p class="soluk">Bu hareketi yaptıkça setlerin burada birikir.</p>;
   const ay = birAyOnce(l, bugun);
+  const guc = gucSerisi(durum, anahtar);
   const seri = l
     .map((x) => ({ tarih: x.tarih, deger: Math.max(...x.setler.map((s) => s.kg)) }))
     .filter((x) => x.deger > 0)
@@ -249,6 +256,15 @@ export function HareketGecmisi({
           <p class="soluk">O günlerde bu hareketin kaydı yok.</p>
         )}
       </section>
+      {guc.length > 1 && (
+        <section class="kutu">
+          <h2>Tahmini güç</h2>
+          <Cizgi seri={guc} birim="kg" ad={`${ad}, tahmini güç`} />
+          <p class="soluk">
+            Bir kez kaldırabileceğin tahmini ağırlık. Aynı kiloda tekrarın artınca da yükselir.
+          </p>
+        </section>
+      )}
       {seri.length > 1 && (
         <section class="kutu">
           <h2>En ağır set</h2>

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { UYGULAMA } from './kimlik';
+import { gunEkle } from './tarih';
 
 /** Geri sayımda gösterilen süre: 3,5. */
 export const saniyeYaz = (sn: number): string =>
@@ -21,6 +22,8 @@ const sema = z.object({
   bitis: z.number().nullable(),
   /** Dinlenmenin toplam uzunluğu, ms; kalan çizgisi buna göre dolar. */
   uzunluk: z.number().optional(),
+  /** Süreyle yapılan hareketin sayımı; dolunca seti işaretlenir. */
+  is: z.object({ anahtar: z.string(), bitis: z.number(), uzunluk: z.number() }).nullish(),
 });
 export type Kronometre = z.infer<typeof sema>;
 
@@ -40,6 +43,16 @@ export function kronometreOku(yazi: string | null, tarih: string): Kronometre {
     // Kayıt yok ya da bozuk.
   }
   return sifirla(tarih);
+}
+
+/** Bu kadar uzun süredir çalışan saat unutulmuş sayılır. */
+const UNUTULAN_MS = 4 * 60 * 60_000;
+
+/** Kaydın yazılacağı gün: gece yarısını geçen antrenman başladığı günde sürer, ikiye bölünmez. */
+export function kayitGunu(yazi: string | null, bugun: string, simdi: number): string {
+  const dun = gunEkle(bugun, -1);
+  const { baslangic } = kronometreOku(yazi, dun);
+  return baslangic !== null && simdi - baslangic < UNUTULAN_MS ? dun : bugun;
 }
 
 export const gecenSaniye = (k: Kronometre, simdi: number): number =>

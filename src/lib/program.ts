@@ -9,6 +9,13 @@ export const programSemasi = z.looseObject({
 });
 export type Program = z.infer<typeof programSemasi>;
 
+export const kayitliProgramSemasi = z.looseObject({
+  id: z.number().int(),
+  ad: z.string(),
+  spor: z.record(z.string(), z.string()),
+});
+export type KayitliProgram = z.infer<typeof kayitliProgramSemasi>;
+
 export const GUNLER = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
 export const GUN_KISA = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
 /** Ekranda hafta pazartesi başlar. */
@@ -129,6 +136,8 @@ export interface Hareket {
   set: number;
   dinlenme: number;
   kg: number | null;
+  /** Yalnız süpersette: her hareketin kendi kayıt anahtarı ve ağırlığı, `adlar` sırasıyla. */
+  uyeler?: { anahtar: string; kg: number | null }[];
 }
 export interface Antrenman {
   ad: string;
@@ -201,19 +210,28 @@ export function sporOku(metin: string): Antrenman {
     } else if (parcalar.some((p) => p.ad)) l.push(parcalar.filter((p) => p.ad));
   }
   const sayac = new Map<string, number>();
+  const anahtarYap = (taban: string) => {
+    const kac = (sayac.get(taban) ?? 0) + 1;
+    sayac.set(taban, kac);
+    return kac > 1 ? `${taban} ${kac}` : taban;
+  };
+  const anahtarlar = l.map((p) => anahtarYap(duzle(p.map((x) => x.ad).join(' '))));
+  // Süperset üyeleri sonra adlandırılır; tek başına yapılan hareketin anahtarı değişmez.
+  const uyeler = l.map((p) =>
+    p.length > 1 ? p.map((x) => ({ anahtar: anahtarYap(duzle(x.ad)), kg: x.kg })) : null,
+  );
   return {
     ad,
-    hareketler: l.map((p) => {
-      const taban = duzle(p.map((x) => x.ad).join(' '));
-      const kac = (sayac.get(taban) ?? 0) + 1;
-      sayac.set(taban, kac);
+    hareketler: l.map((p, i) => {
+      const uye = uyeler[i];
       const set = Math.min(20, Math.max(1, ...p.map((x) => x.set ?? 1)));
       return {
-        anahtar: kac > 1 ? `${taban} ${kac}` : taban,
+        anahtar: anahtarlar[i] ?? '',
         adlar: p.map((x) => ({ ad: x.ad, hedef: x.hedef ?? '' })),
         set,
         dinlenme: p.find((x) => x.dinlenme !== null)?.dinlenme ?? (set > 1 ? 60 : 0),
         kg: p.find((x) => x.kg !== null)?.kg ?? null,
+        ...(uye && { uyeler: uye }),
       };
     }),
   };
@@ -225,23 +243,92 @@ export function idmanGunuMu(program: Program | undefined, gun: number): boolean 
   return a.hareketler.length > 0 && !/dinlenme/.test(duzle(a.ad));
 }
 
+const kgYaz = (kg: number | null | undefined) =>
+  kg === null || kg === undefined ? '' : `${String(kg).replace('.', ',')} kg`;
 const hareketYaz = (h: Hareket): string =>
   [
-    h.adlar.map((x) => `${x.ad} ${x.hedef}`.trim()).join(' + '),
+    h.adlar
+      .map((x, i) => [x.ad, x.hedef, kgYaz(h.uyeler?.[i]?.kg)].filter(Boolean).join(' '))
+      .join(' + '),
     `${h.set} set`,
     `${h.dinlenme} sn dinlenme`,
-    h.kg === null ? '' : `${String(h.kg).replace('.', ',')} kg`,
+    h.uyeler ? '' : kgYaz(h.kg),
   ]
     .filter(Boolean)
     .join(', ');
+const antrenmanMetni = ({ ad, hareketler }: Antrenman): string =>
+  [...(ad ? [`${ad}:`] : []), ...hareketler.map(hareketYaz)].join('\n');
 
 /** Hareketi bir sıra yukarı alır. */
 export function yukariAl(metin: string, i: number): string {
-  const { ad, hareketler } = sporOku(metin);
-  const l = [...hareketler];
+  const a = sporOku(metin);
+  const l = [...a.hareketler];
   const [x] = l.splice(i, 1);
   if (x) l.splice(Math.max(0, i - 1), 0, x);
-  return [...(ad ? [`${ad}:`] : []), ...l.map(hareketYaz)].join('\n');
+  return antrenmanMetni({ ...a, hareketler: l });
+}
+
+/** Elle yazılan tek hareket; iki nokta başlık, artı süperset sayılmasın. */
+const tekHareket = (yazi: string): Hareket | undefined =>
+  sporOku(yazi.replace(/[:+\n]/g, ' ')).hareketler[0];
+
+/** Bu hareket günün listesinde var mı; süperset üyeleri de sayılır. */
+export function listedeMi(metin: string, yazi: string): boolean {
+  const k = tekHareket(yazi)?.anahtar;
+  return sporOku(metin).hareketler.some(
+    (h) => h.anahtar === k || h.uyeler?.some((u) => u.anahtar === k),
+  );
+}
+
+/** Hareketin yerine başkasını koyar; set, tekrar ve dinlenme kalır. `uye` süpersetteki sırasıdır. */
+export function hareketDegistir(metin: string, i: number, uye: number, yazi: string): string {
+  const a = sporOku(metin);
+  const yeni = tekHareket(yazi)?.adlar[0];
+  if (!yeni) return metin;
+  return antrenmanMetni({
+    ...a,
+    hareketler: a.hareketler.map((h, j) =>
+      j !== i
+        ? h
+        : {
+            ...h,
+            kg: null,
+            adlar: h.adlar.map((x, k) =>
+              k === uye ? { ad: yeni.ad, hedef: yeni.hedef || x.hedef } : x,
+            ),
+            ...(h.uyeler && {
+              uyeler: h.uyeler.map((u, k) => (k === uye ? { ...u, kg: null } : u)),
+            }),
+          },
+    ),
+  });
+}
+
+/** Günün sonuna hareket ekler; seti ve tekrarı yazılmadıysa 3x8-12 sayılır. */
+export function hareketEkle(metin: string, yazi: string): string {
+  const h = tekHareket(yazi);
+  if (!h) return metin;
+  const x = h.adlar[0]?.hedef ? h : tekHareket(`${h.adlar[0]?.ad ?? ''} 3x8-12`);
+  const a = sporOku(metin);
+  return x ? antrenmanMetni({ ...a, hareketler: [...a.hareketler, x] }) : metin;
+}
+
+/** Harekete bir set ekler. */
+export function setEkle(metin: string, i: number): string {
+  const a = sporOku(metin);
+  return antrenmanMetni({
+    ...a,
+    hareketler: a.hareketler.map((h, j) => (j === i ? { ...h, set: h.set + 1 } : h)),
+  });
+}
+
+/** Süreyle yapılan hareketin saniyesi: "45 sn", "8 dk"; aralıkta üst sınır. Değilse null. */
+export function hedefSaniye(h: Hareket): number | null {
+  if (h.adlar.length !== 1) return null;
+  const m = new RegExp(`^(\\d+)(?:\\s*-\\s*(\\d+))?\\s*(${SURE})$`, 'i').exec(
+    h.adlar[0]?.hedef ?? '',
+  );
+  return m ? saniye(m[2] ?? m[1] ?? '0', m[3] ?? '') || null : null;
 }
 
 export type Bolge = 'omuz' | 'gogus' | 'sirt' | 'karin' | 'kol' | 'bacak' | 'baldir';

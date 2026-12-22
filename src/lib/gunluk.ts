@@ -22,9 +22,13 @@ export const gunKaydiSemasi = z.looseObject({
       bitti: z.boolean().optional(),
       /** Programın hangi günü yapıldı (0 pazar); yoksa tarihin kendi günü. */
       gun: z.number().int().min(0).max(6).optional(),
+      /** Yalnız o gün için değiştirilen idman metni; program aynı kalır. */
+      metin: z.string().optional(),
     })
     .optional(),
   takviye: z.array(z.string()).optional(),
+  /** Takviye zamanı → işaretlenince stoktan gerçekten düşen miktarlar; geri alınca bu kadar konur. */
+  takviyeDusen: z.record(z.string(), z.record(z.string(), z.number().min(0))).optional(),
 });
 export type GunKaydi = z.infer<typeof gunKaydiSemasi>;
 
@@ -70,17 +74,36 @@ export function oncekiKayit(
 
 /** Takviye zamanını işaretler ya da geri alır; sayılan stoktan bir alım düşer ya da geri konur. */
 export function takviyeIsaretle(d: Durum, tarih: string, zaman: string, icerik: string[]): Durum {
-  const alinan = gunKaydi(d, tarih).takviye ?? [];
+  const { takviye: alinan = [], takviyeDusen } = gunKaydi(d, tarih);
   const geri = alinan.includes(zaman);
   const stok = { ...d.takviyeStok };
+  const yuvarla = (n: number) => Math.round(n * 10) / 10;
+  const kayitli = takviyeDusen?.[zaman];
+  const dusen: Record<string, number> = {};
   for (const x of icerik) {
     const k = takviyeAnahtari(x);
-    const var_ = stok[k];
+    const kalan = stok[k];
+    if (kalan === undefined) continue;
     const n = alimMiktari(d, x);
-    if (var_ !== undefined) stok[k] = Math.max(0, Math.round((var_ + (geri ? n : -n)) * 10) / 10);
+    if (geri) {
+      // Eski kayıtta düşen miktar yazmaz; o zaman bir alım geri konur.
+      if (!kayitli) stok[k] = yuvarla(kalan + n);
+      continue;
+    }
+    // Elde kalandan fazlası düşmez; geri alınca olmayan hap eklenmesin.
+    const dus = Math.min(kalan, n);
+    stok[k] = yuvarla(kalan - dus);
+    dusen[k] = yuvarla((dusen[k] ?? 0) + dus);
   }
+  if (geri)
+    for (const [k, n] of Object.entries(kayitli ?? {}))
+      if (stok[k] !== undefined) stok[k] = yuvarla(stok[k] + n);
+  const digerleri = Object.fromEntries(
+    Object.entries(takviyeDusen ?? {}).filter(([z]) => z !== zaman),
+  );
   return gunYaz({ ...d, takviyeStok: stok }, tarih, {
     takviye: geri ? alinan.filter((z) => z !== zaman) : [...alinan, zaman],
+    takviyeDusen: geri ? digerleri : { ...digerleri, [zaman]: dusen },
   });
 }
 

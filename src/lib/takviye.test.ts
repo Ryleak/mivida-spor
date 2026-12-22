@@ -53,6 +53,28 @@ describe('takviye', () => {
     expect(d.takviyeStok).toEqual({ glutamin: 340, d3: 30 });
   });
 
+  it('eldekinden fazla alım işaretlenip geri alınınca stok artmaz', () => {
+    const icerik = ['Deneme 2 kapsül'];
+    let d = takviyeIsaretle(durum({ takviyeStok: { deneme: 1 } }), BUGUN, 'Sabah', icerik);
+    expect(d.takviyeStok).toEqual({ deneme: 0 });
+    d = takviyeIsaretle(d, BUGUN, 'Sabah', icerik);
+    expect(d.takviyeStok).toEqual({ deneme: 1 });
+  });
+
+  it('işaretten sonra alım miktarı değişse de düşen kadar geri konur', () => {
+    let d = durum({ takviyeStok: { deneme: 10 } });
+    d = takviyeIsaretle(d, BUGUN, 'Sabah', ['Deneme 2 kapsül']);
+    d = takviyeIsaretle(alimYaz(d, 'deneme', 5), BUGUN, 'Sabah', ['Deneme 2 kapsül']);
+    expect(d.takviyeStok).toEqual({ deneme: 10 });
+  });
+
+  it('düşen miktarı yazmayan eski işaret bir alım geri koyar', () => {
+    const d = durum({ takviyeStok: { deneme: 4 }, gunluk: { [BUGUN]: { takviye: ['Sabah'] } } });
+    expect(takviyeIsaretle(d, BUGUN, 'Sabah', ['Deneme 2 kapsül']).takviyeStok).toEqual({
+      deneme: 6,
+    });
+  });
+
   it('elle seçilen alım ve birim programdakinin önüne geçer', () => {
     let d = durum({ program: { takviye: 'Sabah: Kreatin' }, takviyeStok: { kreatin: 30 } });
     d = birimYaz(d, 'kreatin', 'g');

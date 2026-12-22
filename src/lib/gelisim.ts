@@ -37,8 +37,10 @@ export const olcuSerisi = (d: Durum, olcu: Olcu): Nokta[] =>
 
 function adlariEkle(ad: Map<string, string>, metinler: Iterable<string>): Map<string, string> {
   for (const metin of metinler)
-    for (const h of sporOku(metin).hareketler)
+    for (const h of sporOku(metin).hareketler) {
       ad.set(h.anahtar, h.adlar.map((x) => x.ad).join(' + '));
+      h.uyeler?.forEach((u, i) => ad.set(u.anahtar, h.adlar[i]?.ad ?? u.anahtar));
+    }
   return ad;
 }
 let hazirAdlar: Map<string, string> | null = null;
@@ -52,7 +54,12 @@ export function hareketAdlari(d: Durum): Map<string, string> {
     new Map(),
     HAZIR_SPOR_SABLONLARI.flatMap((s) => Object.values(s.spor)),
   );
-  return adlariEkle(new Map(hazirAdlar), Object.values(d.program?.spor ?? {}));
+  return adlariEkle(new Map(hazirAdlar), [
+    ...(d.programlar ?? []).flatMap((p) => Object.values(p.spor)),
+    // Yalnız bir gün yapılan hareketin adı o günün metnindedir.
+    ...Object.values(d.gunluk ?? {}).flatMap((g) => g.antrenman?.metin ?? []),
+    ...Object.values(d.program?.spor ?? {}),
+  ]);
 }
 
 /** Adı artık hiçbir yerde yazmayan hareket, anahtarının baş harfi büyütülerek gösterilir. */

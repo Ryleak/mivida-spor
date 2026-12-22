@@ -60,6 +60,7 @@ it('özet kaldırılanı toplar, yalnız eskisini geçen ağırlığı rekor say
   expect(antrenmanOzeti(d, '2026-11-17')).toEqual({
     kaldirilan: 295,
     rekorlar: [{ anahtar: 'incline press', ad: 'Incline Press', kg: 22.5, onceki: 15 }],
+    tekrarRekorlari: [],
   });
   // İlk kayıt ve ağırlıksız gün rekor değildir.
   expect(antrenmanOzeti(d, '2026-10-01').rekorlar).toEqual([]);

@@ -16,7 +16,9 @@ export const ornekDurum = (): Durum => ({
 });
 
 export const bosMu = (d: Durum): boolean =>
-  !d.program?.takviye && !Object.values(d.program?.spor ?? {}).some(Boolean);
+  !d.program?.takviye &&
+  !d.programlar?.length &&
+  !Object.values(d.program?.spor ?? {}).some(Boolean);
 
 /** Örnek temizlenince her şey silinir; kendi kaydı olana örnek hiç önerilmez. */
 export const ornekOnerilir = (d: Durum): boolean =>

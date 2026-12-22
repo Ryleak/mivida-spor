@@ -3,7 +3,7 @@ import { ayarSemasi } from './ayar';
 import { olcumlerSemasi } from './gelisim';
 import { gunKaydiSemasi } from './gunluk';
 import { hatirlaticiSemasi } from './hatirlatici';
-import { programSemasi } from './program';
+import { kayitliProgramSemasi, programSemasi } from './program';
 import { takviyeBirimSemasi } from './takviye';
 
 export const SURUM = 1;
@@ -14,6 +14,12 @@ export const durumSemasi = z.looseObject({
   /** Örnek veriyle geziliyor; temizlenince ya da sahiplenilince kalkar. */
   ornek: z.boolean().optional(),
   program: programSemasi.optional(),
+  /** Kullanılan antrenman programının adı. */
+  programAdi: z.string().optional(),
+  /** Kenarda duran antrenman programları; kullanılan burada değil `program`dadır. */
+  programlar: z.array(kayitliProgramSemasi).optional(),
+  /** Hareket → kısa not (koltuk ayarı, tutuş). */
+  hareketNot: z.record(z.string(), z.string()).optional(),
   /** Tarih → o gün yapılanlar. */
   gunluk: z.record(z.string(), gunKaydiSemasi).optional(),
   /** Takviye → elde kalan miktar (birimi takviyeBirim). */

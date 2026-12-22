@@ -5,6 +5,7 @@ import { bosDurum } from '../lib/depo';
 import { gistAyariOku } from '../lib/gist';
 import { hatirlaticilar } from '../lib/hatirlatici';
 import { idmanGunuMu, HAFTA } from '../lib/program';
+import { programAdi } from '../lib/programlar';
 import { AyarAnahtari, AyarGrubu, AyarSayfasi, AyarSecimi } from './AyarSatir';
 import { kuruluMu } from './Kurulum';
 import { useOnay } from './Onay';
@@ -116,6 +117,11 @@ export default function Ayarlar({
         />
       </AyarGrubu>
       <AyarGrubu baslik="Program">
+        <AyarSayfasi
+          href="#programlar"
+          ad="Programlarım"
+          deger={idman > 0 ? programAdi(durum) : 'Boş'}
+        />
         <AyarSayfasi
           href="#ayar-program"
           ad="Bütün haftayı yaz"

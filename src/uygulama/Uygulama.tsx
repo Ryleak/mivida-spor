@@ -22,6 +22,7 @@ import KurtarmaUyarisi from './KurtarmaUyarisi';
 import Nefes from './Nefes';
 import OrnekUyarisi from './OrnekUyarisi';
 import { ProgramYapistir } from './ProgramDuzenle';
+import Programlar from './Programlar';
 import DinlenmeSayaci, { useKronometre } from './Sayac';
 import Spor from './Spor';
 import Takviye, { TakviyeGunu } from './Takviye';
@@ -68,6 +69,7 @@ const EKRANLAR = {
   'bilgi-konu': { ad: 'Bilgi', ust: 'bilgi' },
   /** Geçmiş günün takviyesi; detay: "2026-12-15". */
   'takviye-gun': { ad: 'Takviye', ust: 'takviye' },
+  programlar: { ad: 'Programlarım', ust: 'spor' },
   ayarlar: { ad: 'Ayarlar', ust: 'spor' },
   'ayar-program': { ad: 'Bütün haftayı yaz', ust: 'ayarlar' },
   'ayar-hatirlatici': { ad: 'Takvim hatırlatıcısı', ust: 'ayarlar' },
@@ -142,6 +144,7 @@ export default function Uygulama() {
           )}
         </>
       )}
+      {ekran === 'programlar' && <Programlar key={durum.programAdi} {...ortak} />}
       {ekran === 'takviye' && <Takviye {...ortak} />}
       {ekran === 'studyo' && <HareketStudyosu key={detay} ilkId={detay} />}
       {ekran === 'gelisim' && <Gelisim {...ortak} />}

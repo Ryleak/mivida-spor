@@ -13,6 +13,9 @@ import {
   type Olcum,
 } from '../lib/gelisim';
 import { GUN_KISA, HAFTA } from '../lib/program';
+import { gucSerisi } from '../lib/gecmis';
+import { haftaninKaslari, kasAdi } from '../lib/kaslar';
+import AyTakvimi from './AyTakvimi';
 import type { EkranOzellik } from './ortak';
 import Cizgi, { sayiYaz, tarihYaz } from './Cizgi';
 import Pencere from './Pencere';
@@ -41,6 +44,7 @@ export default function Gelisim(p: EkranOzellik) {
   const [kaydir, setKaydir] = useState(0);
   const [olcu, setOlcu] = useState<Olcu>('kilo');
   const [ekle, setEkle] = useState(false);
+  const [hepsi, setHepsi] = useState(false);
   const bas = haftaBasi(bugun, kaydir);
   const hafta = haftaOzeti(durum, bas);
   const onceki = haftaOzeti(durum, haftaBasi(bugun, kaydir - 1));
@@ -51,7 +55,10 @@ export default function Gelisim(p: EkranOzellik) {
     seri: olcuSerisi(durum, k),
   })).filter((x) => x.seri.length > 0);
   const acik = dolu.find((x) => x.k === olcu) ?? dolu[0];
-  const agirlik = agirlikSerileri(durum).slice(0, HAREKET_SAYISI);
+  const kaslar = haftaninKaslari(durum, bas);
+  const enCok = kaslar[0]?.set ?? 0;
+  const seriler = agirlikSerileri(durum);
+  const agirlik = hepsi ? seriler : seriler.slice(0, HAREKET_SAYISI);
   const kayitlar = Object.entries(durum.olcumler ?? {}).sort((a, b) => b[0].localeCompare(a[0]));
 
   return (
@@ -101,6 +108,28 @@ export default function Gelisim(p: EkranOzellik) {
           </p>
         )}
       </section>
+
+      {enCok > 0 && (
+        <section class="kutu">
+          <h2 class="bolum-baslik">Kas başına set</h2>
+          <ul class="kas-liste">
+            {kaslar.map(({ kas, set }) => (
+              <li key={kas} class={set === 0 ? 'soluk' : ''}>
+                <span>{kasAdi(kas)}</span>
+                <i aria-hidden="true">
+                  <i style={{ width: `${(set / enCok) * 100}%` }} />
+                </i>
+                <b>{set}</b>
+              </li>
+            ))}
+          </ul>
+          <p class="soluk">
+            Yukarıda seçili hafta. Yalnız hareketin asıl çalıştırdığı kas sayılır.
+          </p>
+        </section>
+      )}
+
+      <AyTakvimi durum={durum} bugun={bugun} />
 
       <section class="kutu">
         <h2 class="bolum-baslik">Vücut Analizi</h2>
@@ -182,6 +211,9 @@ export default function Gelisim(p: EkranOzellik) {
           <ul class="liste">
             {agirlik.map(({ anahtar, ad, seri }) => {
               const fark = (seri.at(-1)?.deger ?? 0) - (seri[0]?.deger ?? 0);
+              const guc = gucSerisi(durum, anahtar);
+              const [ilk, son] = [guc[0]?.deger ?? 0, guc.at(-1)?.deger ?? 0];
+              const gucFarki = ilk > 0 ? Math.round((son / ilk - 1) * 100) : 0;
               return (
                 <li key={anahtar} class="olcum">
                   <span>
@@ -199,11 +231,21 @@ export default function Gelisim(p: EkranOzellik) {
                     {seri.length > 1 && (
                       <small class={fark > 0 ? 'iyi' : 'soluk'}>{farkYaz(fark, 'kg')}</small>
                     )}
+                    {gucFarki !== 0 && (
+                      <small class={gucFarki > 0 ? 'iyi' : 'soluk'}>
+                        Güç {gucFarki > 0 ? '+' : '−'}%{Math.abs(gucFarki)}
+                      </small>
+                    )}
                   </span>
                 </li>
               );
             })}
           </ul>
+        )}
+        {seriler.length > HAREKET_SAYISI && (
+          <button type="button" class="dugme ikincil" onClick={() => setHepsi(!hepsi)}>
+            {hepsi ? 'Son yapılanları göster' : `Bütün hareketler (${seriler.length})`}
+          </button>
         )}
       </section>
       {ekle && <OlcumEkle {...p} kapat={() => setEkle(false)} />}

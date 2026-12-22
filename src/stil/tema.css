@@ -261,29 +261,6 @@ h2 {
   color: var(--ana-yazi);
   font-weight: 700;
 }
-.tarifler {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  gap: 10px;
-}
-.tarifler a {
-  text-decoration: none;
-}
-.malzeme {
-  list-style: none;
-  padding: 0;
-}
-.malzeme li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--cizgi);
-}
-.malzeme li:last-child {
-  border-bottom: 0;
-}
 .adimlar {
   padding-left: 22px;
   display: grid;
@@ -429,10 +406,6 @@ a.cip {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.kart .tabak {
-  width: 48px;
-  height: 48px;
 }
 .kartlar {
   display: grid;

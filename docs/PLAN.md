@@ -15,3 +15,15 @@ Mivida'nın önceki fazları eski `life-app` reposundadır.
 - [x] Yeni Ayarlar: antrenman tercihleri, cihaz teması, yedek durumu, ana ekrana ekleme
 - [x] İlk yayın (ana dala gönderme, GitHub Pages ayarı)
 - [ ] Telefonda bir hafta kullanıp eksikleri yazma
+
+## Faz 2: Salonda eksik kalanlar
+- [x] Süpersette her harekete ayrı ağırlık ve tekrar
+- [x] Yalnız bugün için hareket değiştirme, ekleme ve fazladan set
+- [x] Süreyle yapılan harekette geri sayım; dolunca set işaretlenir
+- [x] Harekete kalıcı not
+- [x] Programlarım: programlar kaybolmadan aralarında geçiş
+- [x] Gelişim: tekrar rekoru, tahmini güç, kas başına haftalık set, ay takvimi
+- [x] Gece yarısını geçen antrenman tek günde kalır; takviye geri alınınca stok şişmez
+- [ ] Telefonda deneyip onay
+
+Tenis, koşu ve yürüyüş kaydı eklenmeyecek; uygulama ağırlık antrenmanı içindir (2026-12-22).

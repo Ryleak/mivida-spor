@@ -84,18 +84,20 @@ export default function SetAyar({
   kgAdimi,
   tekrarBasi,
   duzelt,
-  sil,
+  baslik = false,
 }: {
   ad: string;
+  /** Süpersette hangi hareketin ayarı olduğu yazar. */
+  baslik?: boolean;
   sira: number;
   set: YapilanSet;
   kgAdimi: number;
   tekrarBasi: number;
   duzelt: (yeni: Partial<YapilanSet>) => void;
-  sil: () => void;
 }) {
   return (
     <>
+      {baslik && <b>{ad}</b>}
       <div class="set-ayar" key={sira}>
         <SayiAyari
           ad={`${ad}, ${sira + 1}. set`}
@@ -113,12 +115,17 @@ export default function SetAyar({
           yap={(tekrar) => duzelt({ tekrar })}
         />
       </div>
-      <div class="set-bas">
-        <b>{sira + 1}. set</b>
-        <button type="button" onClick={sil}>
-          Bu seti sil
-        </button>
-      </div>
     </>
+  );
+}
+
+export function SetSil({ sira, sil }: { sira: number; sil: () => void }) {
+  return (
+    <div class="set-bas">
+      <b>{sira + 1}. set</b>
+      <button type="button" onClick={sil}>
+        Bu seti sil
+      </button>
+    </div>
   );
 }

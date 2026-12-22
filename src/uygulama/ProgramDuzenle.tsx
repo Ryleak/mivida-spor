@@ -9,6 +9,7 @@ import {
   takviyeOku,
   yukariAl,
 } from '../lib/program';
+import { programiYaz } from '../lib/antrenman';
 import type { EkranOzellik } from './ortak';
 import SayfaIci from './SayfaIci';
 
@@ -38,6 +39,7 @@ export default function ProgramDuzenle({
   tur,
   gun,
   durum,
+  bugun,
   degistir,
   kapat,
 }: EkranOzellik & { tur: 'spor' | 'takviye'; gun: number; kapat: () => void }) {
@@ -52,7 +54,7 @@ export default function ProgramDuzenle({
     const yeni = { ...p };
     if (tur === 'takviye') yeni.takviye = temiz;
     else for (const g of gunler) yeni[tur] = { ...yeni[tur], [g]: temiz };
-    if (degistir({ ...durum, program: yeni }, 'Program kaydedildi.')) kapat();
+    if (degistir(programiYaz(durum, yeni, bugun), 'Program kaydedildi.')) kapat();
   };
 
   return (
@@ -139,7 +141,12 @@ function SporOnizleme({ metin, yaz }: { metin: string; yaz: (m: string) => void 
 }
 
 /** Bütün haftayı tek seferde yapıştırma. */
-export function ProgramYapistir({ durum, degistir, kapat }: EkranOzellik & { kapat: () => void }) {
+export function ProgramYapistir({
+  durum,
+  bugun,
+  degistir,
+  kapat,
+}: EkranOzellik & { kapat: () => void }) {
   const [ilk] = useState(() => programMetni(durum.program ?? {}));
   const [metin, setMetin] = useState(ilk);
   const s = programYapistir(metin, durum.program ?? {});
@@ -166,7 +173,7 @@ export function ProgramYapistir({ durum, degistir, kapat }: EkranOzellik & { kap
         class="dugme"
         disabled={s.ozet.length === 0}
         onClick={() => {
-          if (degistir({ ...durum, program: s.program }, 'Program kaydedildi.')) kapat();
+          if (degistir(programiYaz(durum, s.program, bugun), 'Program kaydedildi.')) kapat();
         }}
       >
         Kaydet

@@ -67,25 +67,31 @@ export function cal({ ses: sesli, titresim }: Pick<Ayar, 'ses' | 'titresim'>) {
   }
 }
 
+let sonCalan = 0;
+/** Aynı sürenin bitişini iki ekran birden bildirse de bir kez çalar; geç kalan hiç çalmaz. */
+export function birKezCal(bitis: number, ayar: Pick<Ayar, 'ses' | 'titresim'>) {
+  if (sonCalan === bitis || Date.now() - bitis > 3000) return;
+  sonCalan = bitis;
+  cal(ayar);
+}
+
 /** Dolan dinlenme bu kadar beklerse unutulmuş sayılır. */
 const UNUTULDU_MS = 15 * 60_000;
 
-/** Set arası dinlenme; alt çubuğun içinde durur, ekran değişse de saymayı sürdürür. */
+/** Set arası dinlenme ve süreyle yapılan hareketin sayımı; alt çubuğun içinde durur, ekran değişse de saymayı sürdürür. */
 export default function DinlenmeSayaci({ bugun, ayar }: { bugun: string; ayar: Ayar }) {
-  const [{ bitis, uzunluk, baslangic }, yaz] = useKronometre(bugun);
+  const [{ bitis: dinlenme, uzunluk: dinlenmeBoyu, baslangic, is }, yaz] = useKronometre(bugun);
+  const bitis = is?.bitis ?? dinlenme;
+  const uzunluk = is?.uzunluk ?? dinlenmeBoyu;
   const [, ciz] = useState(0);
   useEffect(() => {
     if (bitis === null) return;
-    let caldi = false;
     const say = () => {
       const ms = bitis - Date.now();
       ciz((n) => n + 1);
       // Süre dolunca çubuk kapanmaz, fazlasını sayar; sete ne zaman geçileceği kullanıcınındır.
-      if (ms < -UNUTULDU_MS) yaz((k) => (k.bitis === bitis ? { ...k, bitis: null } : k));
-      if (ms > 0 || caldi) return;
-      caldi = true;
-      // Süre uygulama kapalıyken dolduysa geç gelen ses çalınmaz.
-      if (ms > -3000) cal(ayar);
+      if (ms < -UNUTULDU_MS && !is) yaz((k) => (k.bitis === bitis ? { ...k, bitis: null } : k));
+      if (ms <= 0) birKezCal(bitis, ayar);
     };
     say();
     const z = setInterval(say, 250);
@@ -126,29 +132,52 @@ export default function DinlenmeSayaci({ bugun, ayar }: { bugun: string; ayar: A
   return (
     <div class={`sayac ${doldu ? 'doldu' : ''}`} role="timer">
       <i class="sayac-kalan" aria-hidden="true" style={{ transform: `scaleX(${oran})` }} />
-      <span>{doldu ? 'Doldu' : 'Dinlen'}</span>
+      <span>{doldu ? 'Doldu' : is ? 'Süre' : 'Dinlen'}</span>
       <b>
         {doldu && '+'}
         {Math.floor(sn / 60)}:{String(sn % 60).padStart(2, '0')}
       </b>
-      <button
-        type="button"
-        onClick={() =>
-          yaz((k) => {
-            const yeni = Math.max(bitis, Date.now()) + 15_000;
-            return {
-              ...k,
-              bitis: yeni,
-              uzunluk: Math.max((k.uzunluk ?? 0) + (doldu ? 0 : 15_000), yeni - Date.now()),
-            };
-          })
-        }
-      >
-        +15 sn
-      </button>
-      <button type="button" onClick={() => yaz((k) => ({ ...k, bitis: null }))}>
-        {doldu ? 'Tamam' : 'Geç'}
-      </button>
+      {is ? (
+        <>
+          <button type="button" onClick={() => yaz((k) => ({ ...k, is: null }))}>
+            Vazgeç
+          </button>
+          {/* Seti Spor ekranı işaretler; başka ekrandaysa oraya döner. */}
+          <a
+            href="#spor"
+            onClick={() => {
+              if (doldu) return;
+              // Elle bitirilen süre için ses çalmaz.
+              const simdi = Date.now();
+              sonCalan = simdi;
+              yaz((k) => (k.is ? { ...k, is: { ...k.is, bitis: simdi } } : k));
+            }}
+          >
+            Tamam
+          </a>
+        </>
+      ) : (
+        <>
+          <button
+            type="button"
+            onClick={() =>
+              yaz((k) => {
+                const yeni = Math.max(bitis, Date.now()) + 15_000;
+                return {
+                  ...k,
+                  bitis: yeni,
+                  uzunluk: Math.max((k.uzunluk ?? 0) + (doldu ? 0 : 15_000), yeni - Date.now()),
+                };
+              })
+            }
+          >
+            +15 sn
+          </button>
+          <button type="button" onClick={() => yaz((k) => ({ ...k, bitis: null }))}>
+            {doldu ? 'Tamam' : 'Geç'}
+          </button>
+        </>
+      )}
     </div>
   );
 }

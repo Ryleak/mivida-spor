@@ -1,6 +1,13 @@
-import { agirlikliMi, antrenmanYaz, hepsiniYaz, yapilanSetler, type YapilanSet } from './antrenman';
+import {
+  agirlikliMi,
+  antrenmanYaz,
+  hepsiniYaz,
+  uyeler,
+  yapilanSetler,
+  type YapilanSet,
+} from './antrenman';
 import type { Durum } from './depo';
-import { adBul, hareketAdlari } from './gelisim';
+import { adBul, hareketAdlari, type Nokta } from './gelisim';
 import { gunKaydi } from './gunluk';
 import { haftaninGunu, idmanGunuMu, sporOku } from './program';
 import { gunEkle, gunFarki } from './tarih';
@@ -27,7 +34,7 @@ export function gunDokumu(d: Durum, tarih: string) {
   const ad = hareketAdlari(d);
   const agirlikli = new Set(
     Object.values(d.program?.spor ?? {})
-      .flatMap((m) => sporOku(m).hareketler)
+      .flatMap((m) => sporOku(m).hareketler.flatMap(uyeler))
       .filter(agirlikliMi)
       .map((h) => h.anahtar),
   );
@@ -104,28 +111,72 @@ export interface Rekor {
   onceki: number;
 }
 
-/** Biten antrenmanın özeti: kaldırılan toplam ağırlık ve ilk kez çıkılan ağırlıklar. */
-export function antrenmanOzeti(d: Durum, tarih: string): { kaldirilan: number; rekorlar: Rekor[] } {
+export interface TekrarRekoru {
+  anahtar: string;
+  ad: string;
+  kg: number;
+  tekrar: number;
+  /** Bu ağırlıkta ya da daha ağırında önceki en çok tekrar. */
+  onceki: number;
+}
+
+/** Aynı ağırlıkla ilk kez bu kadar çok tekrar; birden çoksa en ağır olan. */
+function tekrarRekoru(setler: YapilanSet[], eski: YapilanSet[]) {
+  return setler
+    .filter((s) => s.kg > 0)
+    .map((s) => ({
+      ...s,
+      onceki: eski.some((e) => e.kg === s.kg && e.tekrar > 0)
+        ? Math.max(...eski.filter((e) => e.kg >= s.kg).map((e) => e.tekrar))
+        : Infinity,
+    }))
+    .filter((s) => s.tekrar > s.onceki)
+    .sort((a, b) => b.kg - a.kg || b.tekrar - a.tekrar)[0];
+}
+
+/** Biten antrenmanın özeti: kaldırılan toplam ağırlık, ilk kez çıkılan ağırlık ve tekrarlar. */
+export function antrenmanOzeti(
+  d: Durum,
+  tarih: string,
+): { kaldirilan: number; rekorlar: Rekor[]; tekrarRekorlari: TekrarRekoru[] } {
   const g = gunKaydi(d, tarih);
   const adlar = hareketAdlari(d);
   let kaldirilan = 0;
   const rekorlar: Rekor[] = [];
+  const tekrarRekorlari: TekrarRekoru[] = [];
   for (const anahtar of Object.keys(g.setler ?? {})) {
     const setler = yapilanSetler(g, anahtar);
     kaldirilan += setler.reduce((t, s) => t + s.kg * s.tekrar, 0);
+    const eski = Object.entries(d.gunluk ?? {})
+      .filter(([t]) => t < tarih)
+      .flatMap(([, x]) => yapilanSetler(x, anahtar));
     const kg = Math.max(0, ...setler.map((s) => s.kg));
-    const onceki = Math.max(
-      0,
-      ...Object.entries(d.gunluk ?? {})
-        .filter(([t]) => t < tarih)
-        .flatMap(([, x]) => yapilanSetler(x, anahtar).map((s) => s.kg)),
-    );
+    const onceki = Math.max(0, ...eski.map((s) => s.kg));
+    const ad = adBul(adlar, anahtar);
     // İlk kez yapılan hareketin geçecek eski ağırlığı yoktur; rekor sayılmaz.
-    if (onceki > 0 && kg > onceki)
-      rekorlar.push({ anahtar, ad: adBul(adlar, anahtar), kg, onceki });
+    if (onceki > 0 && kg > onceki) {
+      rekorlar.push({ anahtar, ad, kg, onceki });
+      continue;
+    }
+    const r = tekrarRekoru(setler, eski);
+    if (r) tekrarRekorlari.push({ anahtar, ad, ...r });
   }
-  return { kaldirilan: Math.round(kaldirilan), rekorlar };
+  return { kaldirilan: Math.round(kaldirilan), rekorlar, tekrarRekorlari };
 }
+
+/** Bir kez kaldırılabilecek tahmini ağırlık (Epley); tekrar artışını da ilerleme sayar. */
+export const tahminiGuc = ({ kg, tekrar }: YapilanSet): number =>
+  tekrar <= 0 ? 0 : tekrar === 1 ? kg : kg * (1 + tekrar / 30);
+
+/** Gün gün en iyi tahmini güç; tekrarı bilinmeyen gün katılmaz. */
+export const gucSerisi = (d: Durum, anahtar: string): Nokta[] =>
+  hareketGecmisi(d, anahtar)
+    .map((x) => ({
+      tarih: x.tarih,
+      deger: Math.round(Math.max(...x.setler.map(tahminiGuc)) * 10) / 10,
+    }))
+    .filter((x) => x.deger > 0)
+    .reverse();
 
 /** Yapılıp o gün işaretlenmeyen idmanı ekler; bilinmeyen tekrar uydurulmaz. */
 export function unutulaniEkle(d: Durum, tarih: string, gun: number): Durum {

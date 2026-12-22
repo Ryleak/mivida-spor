@@ -1,10 +1,27 @@
 import type { Durum } from './depo';
 import { gunKaydi, gunYaz, oncekiKayit, sonKg, type GunKaydi } from './gunluk';
-import { haftaninGunu, type Hareket } from './program';
+import { haftaninGunu, type Hareket, type Program } from './program';
 
 /** Ağırlığı ve tekrarı yazılan hareket; süre tutulan ve süperset değildir. */
 export const agirlikliMi = (h: Hareket): boolean =>
   h.adlar.length === 1 && /tekrar|kadar/.test(h.adlar[0]?.hedef ?? '');
+
+/** Süpersetin hareketleri tek tek; tek hareket kendisidir. Kayıt bunların anahtarıyla tutulur. */
+export const uyeler = (h: Hareket): Hareket[] =>
+  !h.uyeler
+    ? [h]
+    : h.uyeler.flatMap((u, i) => {
+        const x = h.adlar[i];
+        return x ? [{ ...u, adlar: [x], set: h.set, dinlenme: h.dinlenme }] : [];
+      });
+
+/** Bitirilen set; süpersette bütün hareketleri yapılan tur sayılır. */
+export function yapilanSayisi(k: GunKaydi, h: Hareket): number {
+  const say = (anahtar: string) => k.setler?.[anahtar] ?? 0;
+  // Üyeleri ayrı yazılmadan önceki süperset kaydı ortak anahtardadır.
+  const uye = h.uyeler ? Math.min(...h.uyeler.map((u) => say(u.anahtar))) : 0;
+  return Math.min(h.set, Math.max(say(h.anahtar), uye));
+}
 
 /** "6-10 tekrar" → [6, 10]. */
 export function tekrarAraligi(h: Hareket): [number, number] | null {
@@ -62,11 +79,22 @@ export function kgPlani(d: Durum, tarih: string, h: Hareket): number[] {
   return l;
 }
 
+/** Süpersetin eski ortak kaydı, üyeleri ayrı yazılınca kalkar; iki kez sayılmasın. */
+function ortakKaydiSil(d: Durum, tarih: string, h: Hareket): Durum {
+  const setler = gunKaydi(d, tarih).setler ?? {};
+  if (!h.uyeler || !(h.anahtar in setler)) return d;
+  return gunYaz(d, tarih, {
+    setler: Object.fromEntries(Object.entries(setler).filter(([k]) => k !== h.anahtar)),
+  });
+}
+
 /**
  * İlk `n` seti yapılmış sayar. Ekranda görünen ağırlık yazılır; tekrar geçen seferkiyle,
  * yoksa hedefin alt sınırıyla başlar. İkisi de set set düzeltilir.
  */
 export function setleriYaz(d: Durum, tarih: string, h: Hareket, n: number): Durum {
+  if (h.uyeler)
+    return uyeler(h).reduce((t, u) => setleriYaz(t, tarih, u, n), ortakKaydiSil(d, tarih, h));
   const k = gunKaydi(d, tarih);
   if (!agirlikliMi(h)) return gunYaz(d, tarih, { setler: { ...k.setler, [h.anahtar]: n } });
   const onceki = oncekiKayit(d, h.anahtar, tarih)?.tekrar ?? [];
@@ -112,9 +140,41 @@ export const setiSil = (d: Durum, tarih: string, h: Pick<Hareket, 'anahtar'>, se
     yapilanSetler(gunKaydi(d, tarih), h.anahtar).filter((_, i) => i !== set),
   );
 
+/** Süpersette turu bütün hareketlerden çıkarır. */
+export const turuSil = (d: Durum, tarih: string, h: Hareket, set: number): Durum =>
+  uyeler(h).reduce((t, u) => setiSil(t, tarih, u, set), d);
+
 /** O gün yapılacak idmanın programdaki günü; kullanıcı başka günü başlattıysa o. */
 export const idmanGunu = (d: Durum, tarih: string): number =>
   gunKaydi(d, tarih).antrenman?.gun ?? haftaninGunu(tarih);
+
+/** Günün idman metni; yalnız o gün için değiştirildiyse değişmiş hali. */
+export const gununMetni = (d: Durum, tarih: string, gun: number): string =>
+  (gun === idmanGunu(d, tarih) ? gunKaydi(d, tarih).antrenman?.metin : undefined) ??
+  d.program?.spor?.[gun] ??
+  '';
+
+/** O günlük değişikliği bırakır, programdaki hale döner; yapılan setler kalır. */
+export function gunlukDegisikligiBirak(d: Durum, tarih: string): Durum {
+  const { antrenman } = gunKaydi(d, tarih);
+  if (antrenman?.metin === undefined) return d;
+  const kalan = { ...antrenman };
+  delete kalan.metin;
+  return gunYaz(d, tarih, { antrenman: kalan });
+}
+
+/** Programı yazar; bugünlük değişiklik yeni programın önüne geçmez. */
+export const programiYaz = (d: Durum, program: Program, bugun: string): Durum => ({
+  ...gunlukDegisikligiBirak(d, bugun),
+  program,
+});
+
+/** Harekete kalıcı not; boş yazı notu siler. */
+export function notYaz(d: Durum, anahtar: string, yazi: string): Durum {
+  const l = Object.entries(d.hareketNot ?? {}).filter(([k]) => k !== anahtar);
+  const temiz = yazi.trim();
+  return { ...d, hareketNot: Object.fromEntries(temiz ? [...l, [anahtar, temiz]] : l) };
+}
 
 /** İki günün idmanını kalıcı olarak yer değiştirir; bugün sürmekte olan idman kendi metninde kalır. */
 export function gunleriDegistir(d: Durum, a: number, b: number, bugun: string): Durum {
@@ -139,12 +199,13 @@ export const antrenmanYaz = (
  * tek tek girilmeyen tekrar uydurulmaz, ağırlık yazılır.
  */
 export function hepsiniYaz(d: Durum, tarih: string, l: Hareket[], bitti: boolean): Durum {
-  const yeni = l.reduce((t, h) => {
+  const temiz = l.reduce((t, h) => ortakKaydiSil(t, tarih, h), d);
+  const yeni = l.flatMap(uyeler).reduce((t, h) => {
     if (!bitti || !agirlikliMi(h)) return setleriYaz(t, tarih, h, bitti ? h.set : 0);
     const yazili = yapilanSetler(gunKaydi(t, tarih), h.anahtar);
     const setler = kgPlani(t, tarih, h).map((kg, i) => ({ kg, tekrar: yazili[i]?.tekrar ?? 0 }));
     return yaz(t, tarih, h.anahtar, setler);
-  }, d);
+  }, temiz);
   return antrenmanYaz(yeni, tarih, { bitti });
 }
 
