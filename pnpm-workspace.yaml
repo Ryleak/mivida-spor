@@ -1,6 +1,7 @@
 allowBuilds:
   esbuild: true
 
-# ubigo ile aynı: yalnız derlemede kullanılan dolaylı bağımlılığın güvenlik düzeltmesi
+# Yalnız derlemede kullanılan dolaylı bağımlılıkların güvenlik düzeltmeleri
 overrides:
   css-what: ^8.1.0
+  domutils: ^4.1.0
