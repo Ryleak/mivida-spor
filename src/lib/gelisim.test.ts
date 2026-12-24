@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { bosDurum, type Durum } from './depo';
 import {
   adBul,
-  agirlikSerileri,
   haftaBasi,
   hareketAdlari,
   haftaOzeti,
@@ -41,20 +40,6 @@ describe('gelişim', () => {
     expect(olcuSerisi(d, 'kilo').map((n) => n.deger)).toEqual([72, 70]);
     expect(olcuSerisi(d, 'bel').map((n) => n.deger)).toEqual([85, 83]);
     expect(olcuSerisi(olcumSil(d, '2026-12-01'), 'bel')).toHaveLength(1);
-  });
-
-  it('ağırlık geçmişinde en son çalışılan başta', () => {
-    const d: Durum = {
-      ...bos(),
-      gunluk: {
-        '2026-12-09': { kg: { squat: 60 } },
-        '2026-12-02': { kg: { squat: 55, press: 30 } },
-      },
-    };
-    expect(agirlikSerileri(d).map((x) => [x.ad, x.seri.map((n) => n.deger)])).toEqual([
-      ['Squat', [55, 60]],
-      ['Press', [30]],
-    ]);
   });
 
   it('program değişince eski hareketin adı okunur kalır', () => {

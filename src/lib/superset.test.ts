@@ -6,12 +6,9 @@ import {
   hepsiniYaz,
   notYaz,
   programiYaz,
-  setiDuzelt,
   setleriYaz,
-  turuSil,
   uyeler,
   yapilanSayisi,
-  yapilanSetler,
 } from './antrenman';
 import { bosDurum, type Durum } from './depo';
 import { antrenmanGunleri, gunDokumu } from './gecmis';
@@ -34,16 +31,10 @@ const [superset] = sporOku(METIN).hareketler as [Hareket];
 const kayit = (d: Durum) => gunKaydi(d, BUGUN);
 
 describe('süperset', () => {
-  it('her hareketin ağırlığı ve tekrarı kendi adıyla yazılır', () => {
-    let d = setleriYaz(bosDurum(), BUGUN, superset, 2);
-    d = setiDuzelt(d, BUGUN, { anahtar: 'biceps curl' }, 1, { kg: 10 });
-    expect(yapilanSetler(kayit(d), 'biceps curl')).toEqual([
-      { kg: 0, tekrar: 12 },
-      { kg: 10, tekrar: 12 },
-    ]);
-    expect(yapilanSetler(kayit(d), 'triceps pushdown')[0]).toEqual({ kg: 15, tekrar: 10 });
+  it('set her hareketin kendi adına yazılır', () => {
+    const d = setleriYaz(bosDurum(), BUGUN, superset, 2);
+    expect(kayit(d).setler).toEqual({ 'biceps curl': 2, 'triceps pushdown': 2 });
     expect(yapilanSayisi(kayit(d), superset)).toBe(2);
-    expect(yapilanSayisi(kayit(turuSil(d, BUGUN, superset, 0)), superset)).toBe(1);
     const p = { ...d, program: { spor: { 2: METIN } } };
     expect(gunDokumu(p, BUGUN).map((x) => x.ad)).toEqual(['Biceps Curl', 'Triceps Pushdown']);
   });

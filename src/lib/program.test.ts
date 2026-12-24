@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bosDurum } from './depo';
-import { gunYaz, sonKg, takviyeIsaretle } from './gunluk';
+import { takviyeIsaretle } from './gunluk';
 import {
   gunlerOku,
   programMetni,
@@ -49,14 +49,6 @@ describe('spor', () => {
     const y = sporOku(yukariAl(m, 1));
     expect(y.ad).toBe('Bacak');
     expect(y.hareketler).toEqual([...sporOku(m).hareketler].reverse());
-  });
-
-  it('son ağırlığı hatırlar', () => {
-    let d = gunYaz(bosDurum(), '2026-12-01', { kg: { lunge: 10 } });
-    d = gunYaz(d, '2026-12-08', { kg: { lunge: 12.5 } });
-    expect(sonKg(d, 'lunge', BUGUN)).toBe(12.5);
-    expect(sonKg(d, 'lunge', '2026-12-05')).toBe(10);
-    expect(sonKg(d, 'squat', BUGUN)).toBeNull();
   });
 });
 

@@ -1,9 +1,6 @@
 import { z } from 'zod';
 import type { Durum } from './depo';
 
-/** Ağırlık düğmelerinin artırıp azalttığı miktar, kg. */
-export const KG_ADIMLARI = [1, 1.25, 2.5, 5] as const;
-
 export const ayarSemasi = z.looseObject({
   /** Set bitince dinlenme kendiliğinden sayar. */
   otoDinlenme: z.boolean().optional(),
@@ -13,7 +10,10 @@ export const ayarSemasi = z.looseObject({
   titresim: z.boolean().optional(),
   /** Antrenman saati çalışırken ekran kapanmaz. */
   ekranAcik: z.boolean().optional(),
-  kgAdimi: z.number().positive().max(50).optional(),
+  /** Süre dolunca uygulama arkadaysa bildirim gelir. */
+  bildirim: z.boolean().optional(),
+  /** Geri sayım ses olarak çalar; telefon kilitliyken de sürer. */
+  kilitli: z.boolean().optional(),
 });
 
 export interface Ayar {
@@ -21,15 +21,17 @@ export interface Ayar {
   ses: boolean;
   titresim: boolean;
   ekranAcik: boolean;
-  kgAdimi: number;
+  bildirim: boolean;
+  kilitli: boolean;
 }
 
 export const ayarOku = (d: Durum): Ayar => ({
   otoDinlenme: d.ayar?.otoDinlenme ?? true,
   ses: d.ayar?.ses ?? true,
   titresim: d.ayar?.titresim ?? true,
-  ekranAcik: d.ayar?.ekranAcik ?? false,
-  kgAdimi: d.ayar?.kgAdimi ?? 2.5,
+  ekranAcik: d.ayar?.ekranAcik ?? true,
+  bildirim: d.ayar?.bildirim ?? false,
+  kilitli: d.ayar?.kilitli ?? false,
 });
 
 export const ayarYaz = (d: Durum, yeni: Partial<Ayar>): Durum => ({

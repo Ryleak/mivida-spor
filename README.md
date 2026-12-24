@@ -1,6 +1,6 @@
 # Mivida Spor
 
-Antrenman programını, setleri ve ağırlıkları, takviyeleri ve vücut ölçülerini takip eden site. Hareketleri üç boyutlu gösterir. Telefona uygulama gibi kurulur, internetsiz açılır.
+Antrenman programını ve setleri, takviyeleri ve vücut ölçülerini takip eden site. Hareketleri üç boyutlu gösterir. Telefona uygulama gibi kurulur, internetsiz açılır.
 
 Yayın adresi: https://ryleak.github.io/mivida-spor/
 

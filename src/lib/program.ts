@@ -139,6 +139,8 @@ export interface Hareket {
   /** Yalnız süpersette: her hareketin kendi kayıt anahtarı ve ağırlığı, `adlar` sırasıyla. */
   uyeler?: { anahtar: string; kg: number | null }[];
 }
+/** Süpersette adlar artıyla birleşir. */
+export const hareketAdi = (h: Hareket): string => h.adlar.map((x) => x.ad).join(' + ');
 export interface Antrenman {
   ad: string;
   hareketler: Hareket[];

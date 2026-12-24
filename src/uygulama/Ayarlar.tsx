@@ -1,6 +1,6 @@
 import { version } from '../../package.json';
 import { useState } from 'preact/hooks';
-import { ayarOku, ayarYaz, KG_ADIMLARI } from '../lib/ayar';
+import { ayarOku, ayarYaz } from '../lib/ayar';
 import { bosDurum } from '../lib/depo';
 import { gistAyariOku } from '../lib/gist';
 import { hatirlaticilar } from '../lib/hatirlatici';
@@ -11,7 +11,7 @@ import { kuruluMu } from './Kurulum';
 import { useOnay } from './Onay';
 import type { EkranOzellik } from './ortak';
 import { ayarKaydet, bulut } from './otoKayit';
-import { cal, sesiHazirla } from './Sayac';
+import { bildirimIzni, bildirimVar, cal, sesiHazirla } from './ses';
 import { temaOku, temaSec } from './tema';
 import { yedekYazisi } from './Yedek';
 
@@ -27,6 +27,11 @@ export default function Ayarlar({
 }) {
   const [sor, onay] = useOnay();
   const [tema, setTema] = useState(temaOku);
+  const [izinYok, setIzinYok] = useState(false);
+  const iphone = /iPhone|iPad/.test(navigator.userAgent);
+  const bildirimAciklama = iphone
+    ? '“Kilitliyken de çal” da açıkken gelir'
+    : 'Başka uygulamadayken haber verir';
   const ayar = ayarOku(durum);
   const yaz = (yeni: Parameters<typeof ayarYaz>[1]) => degistir(ayarYaz(durum, yeni));
   const bagli = gistAyariOku(localStorage) !== null;
@@ -64,7 +69,7 @@ export default function Ayarlar({
         />
         <AyarAnahtari
           ad="Süre dolunca ses"
-          aciklama="Açınca bir kez çalar"
+          aciklama={iphone ? 'iPhone sessizdeyse duyulmaz' : 'Açınca bir kez çalar'}
           acik={ayar.ses}
           yap={(ses) => {
             yaz({ ses });
@@ -84,20 +89,40 @@ export default function Ayarlar({
             }}
           />
         )}
+        <AyarAnahtari
+          ad="Kilitliyken de çal"
+          aciklama="Kilit ekranında geri sayar; çalan müziğini durdurabilir"
+          acik={ayar.kilitli && ayar.ses}
+          yap={(kilitli) => {
+            sesiHazirla();
+            yaz(kilitli ? { kilitli, ses: true } : { kilitli });
+          }}
+        />
+        {bildirimVar() && (
+          <AyarAnahtari
+            ad="Süre dolunca bildirim"
+            aciklama={izinYok ? 'İzin kapalı; telefonun ayarlarından aç' : bildirimAciklama}
+            acik={ayar.bildirim && Notification.permission === 'granted'}
+            yap={(bildirim) => {
+              if (!bildirim) {
+                yaz({ bildirim });
+                return;
+              }
+              void bildirimIzni().then((verildi) => {
+                setIzinYok(!verildi);
+                if (verildi) yaz({ bildirim: true });
+              });
+            }}
+          />
+        )}
         {'wakeLock' in navigator && (
           <AyarAnahtari
             ad="Ekran açık kalsın"
-            aciklama="Antrenman saati çalışırken"
+            aciklama="İdman sürerken; en güvenilir yol"
             acik={ayar.ekranAcik}
             yap={(ekranAcik) => yaz({ ekranAcik })}
           />
         )}
-        <AyarSecimi
-          ad="Ağırlık adımı (kg)"
-          secenekler={KG_ADIMLARI.map((n) => [n, n.toLocaleString('tr')] as const)}
-          secili={ayar.kgAdimi}
-          sec={(kgAdimi) => yaz({ kgAdimi })}
-        />
       </AyarGrubu>
       <AyarGrubu baslik="Görünüm">
         <AyarSecimi

@@ -1,4 +1,3 @@
-import { hareketAdlari } from '../lib/gelisim';
 import { ayarOku } from '../lib/ayar';
 import { sifirla } from '../lib/kronometre';
 import { bosMu, ornekDurum, ornekOnerilir } from '../lib/ornek';
@@ -8,7 +7,7 @@ import '../stil/modul.css';
 import '../stil/studyo.css';
 import '../stil/bilgi.css';
 import '../stil/ayarlar.css';
-import { AntrenmanGecmisi, AntrenmanGunu, HareketGecmisi } from './Antrenmanlar';
+import { AntrenmanGecmisi, AntrenmanGunu } from './Antrenmanlar';
 import Ayarlar from './Ayarlar';
 import Bilgi, { BilgiKonu, bilgiBasligi } from './Bilgi';
 import Bulut, { BulutUyarisi } from './Bulut';
@@ -63,8 +62,6 @@ const EKRANLAR = {
   antrenmanlar: { ad: 'Geçmiş antrenmanlar', ust: 'spor' },
   /** Bir günün antrenmanı; detay: "2026-12-15". */
   'antrenman-gun': { ad: 'Antrenman', ust: 'antrenmanlar' },
-  /** Tek hareketin geçmişi; detay: hareket anahtarı. */
-  'hareket-gecmis': { ad: 'Hareket geçmişi', ust: 'spor' },
   /** Bilgi konusu; detay: konu kimliği. */
   'bilgi-konu': { ad: 'Bilgi', ust: 'bilgi' },
   /** Geçmiş günün takviyesi; detay: "2026-12-15". */
@@ -106,11 +103,9 @@ export default function Uygulama() {
       ? durum.gunluk?.[detay] && gunAdi(detay)
       : ekran === 'takviye-gun'
         ? /^\d{4}-\d\d-\d\d$/.test(detay) && gunAdi(detay)
-        : ekran === 'hareket-gecmis'
-          ? hareketAdlari(durum).get(detay)
-          : ekran === 'bilgi-konu'
-            ? bilgiBasligi(detay)
-            : '') || bilgi.ad;
+        : ekran === 'bilgi-konu'
+          ? bilgiBasligi(detay)
+          : '') || bilgi.ad;
 
   return (
     <Kabuk
@@ -130,7 +125,7 @@ export default function Uygulama() {
           <OrnekUyarisi {...ortak} temizlenince={saatiSifirla} />
           {bosMu(durum) && (
             <Karsilama
-              tanitim="Programını yaz ya da hazır birini seç; setini işaretle, ağırlığını ve ilerlemeni gör."
+              tanitim="Programını yaz ya da hazır birini seç; seti bitirince dokun, dinlenmeni o saysın."
               ornek={
                 ornekOnerilir(durum)
                   ? () => degistir({ ...durum, ...ornekDurum() }, 'Örnek veri yüklendi.')
@@ -152,9 +147,6 @@ export default function Uygulama() {
       {ekran === 'nefes' && <Nefes />}
       {ekran === 'antrenmanlar' && <AntrenmanGecmisi {...ortak} />}
       {ekran === 'antrenman-gun' && <AntrenmanGunu key={detay} {...ortak} tarih={detay} />}
-      {ekran === 'hareket-gecmis' && (
-        <HareketGecmisi durum={durum} anahtar={detay} ad={baslik} bugun={bugun} />
-      )}
       {ekran === 'bilgi-konu' && <BilgiKonu id={detay} />}
       {ekran === 'ayarlar' && <Ayarlar {...ortak} silince={saatiSifirla} />}
       {ekran === 'takviye-gun' && <TakviyeGunu {...ortak} tarih={detay} />}

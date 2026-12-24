@@ -1,6 +1,5 @@
 import { expect, it } from 'vitest';
 import { bosDurum, type Durum } from './depo';
-import { antrenmanOzeti, gucSerisi, tahminiGuc } from './gecmis';
 import { HAZIR_SPOR_SABLONLARI } from './hareketler';
 import { haftaninKaslari, kasAdi, kaslari, onerilenHareketler } from './kaslar';
 import { sporOku } from './program';
@@ -49,25 +48,6 @@ const gun = (kg: number[], tekrar: number[]) => ({
 const row = (...l: ReturnType<typeof gun>[]): Durum => ({
   ...bosDurum(),
   gunluk: Object.fromEntries(l.map((g, i) => [`2026-12-0${i + 1}`, g])),
-});
-
-it('aynı ağırlıkta daha çok tekrar rekordur', () => {
-  const r = (d: Durum, t: string) => antrenmanOzeti(d, t).tekrarRekorlari;
-  expect(r(row(gun([40, 40], [8, 8]), gun([40, 40], [9, 10])), '2026-12-02')).toMatchObject([
-    { anahtar: 'row', kg: 40, tekrar: 10, onceki: 8 },
-  ]);
-  // Daha ağırıyla zaten yapılmış tekrar, ilk kez denenen ağırlık ve bilinmeyen tekrar sayılmaz.
-  expect(r(row(gun([40, 45], [8, 12]), gun([40], [11])), '2026-12-02')).toEqual([]);
-  expect(r(row(gun([40], [8]), gun([30], [15])), '2026-12-02')).toEqual([]);
-  expect(r(row(gun([40], [0]), gun([40], [10])), '2026-12-02')).toEqual([]);
-});
-
-it('tahmini güç tekrarla artar, tekrarı bilinmeyen gün katılmaz', () => {
-  expect(tahminiGuc({ kg: 60, tekrar: 1 })).toBe(60);
-  expect(gucSerisi(row(gun([60], [5]), gun([60], [0]), gun([60], [10])), 'row')).toEqual([
-    { tarih: '2026-12-01', deger: 70 },
-    { tarih: '2026-12-03', deger: 80 },
-  ]);
 });
 
 it('yerine aynı kası çalıştıranları önerir, yapılmış olan öndedir', () => {

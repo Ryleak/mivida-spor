@@ -26,4 +26,12 @@ Mivida'nın önceki fazları eski `life-app` reposundadır.
 - [x] Gece yarısını geçen antrenman tek günde kalır; takviye geri alınınca stok şişmez
 - [ ] Telefonda deneyip onay
 
+## Faz 3: Sade idman
+- [x] Tek hareket, tek halka, tek büyük düğme; kilo ve tekrar girişi kalktı (ADR-0011)
+- [x] Hareket bitince sıradakine geçiş, son seti geri alma, çift dokunma koruması
+- [x] Durdurunca dinlenme de durur; −15 / +15 sn
+- [x] Kilitliyken çalan geri sayım, süre dolunca bildirim, ekran açık kalır
+- [ ] iPhone'da kilitli ekran, müzik ve bildirimle deneme
+- [ ] Onay
+
 Tenis, koşu ve yürüyüş kaydı eklenmeyecek; uygulama ağırlık antrenmanı içindir (2026-12-22).

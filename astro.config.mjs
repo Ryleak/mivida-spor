@@ -22,6 +22,8 @@ export default defineConfig({
         "img-src 'self' data:",
         "connect-src 'self' https://api.github.com https://gist.githubusercontent.com",
         "font-src 'self'",
+        // Kilit ekranında süren geri sayım cihazda üretilen bir ses dosyasıdır (ADR-0011).
+        "media-src 'self' blob:",
         "base-uri 'none'",
         "form-action 'none'",
         "object-src 'none'",

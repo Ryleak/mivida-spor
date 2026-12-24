@@ -5,7 +5,7 @@ Varlık: cihazdaki sağlıkla ilgili kişisel veri. Sunucu yoktur. Güven sını
 | Tehdit | Önlem | Durum |
 |---|---|---|
 | Kişisel verinin repoya girmesi | `kisisel/` ve `onizleme/` yok sayılır; repoda yalnız genel içerik | Var |
-| Zararlı betik | İçerik güvenlik politikası, ham HTML yasağı, dış betik yok | Var |
+| Zararlı betik | İçerik güvenlik politikası (`blob:` yalnız ses için), ham HTML yasağı, dış betik yok | Var |
 | Bozuk ya da yabancı yedek dosyası | Şema denetimi, üzerine yazmadan onay | Var |
 | Aynı alan adındaki başka projenin veriyi okuması | Yalnız ad öneki; gerçek ayrım için ayrı alan adı gerekir | Açık risk |
 | Tarayıcı verisinin silinmesi | Yedek indirme | Var |

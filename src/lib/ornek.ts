@@ -1,7 +1,7 @@
 import { bosDurum, type Durum } from './depo';
 
 const SPOR = `Bütün vücut:
-Squat 3x10 20 kg 60 sn dinlenme
+Squat 3x10 60 sn dinlenme
 Şınav 3x12 45 sn dinlenme
 Plank 3x30 sn 30 sn dinlenme`;
 

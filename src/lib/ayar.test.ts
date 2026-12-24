@@ -2,22 +2,23 @@ import { expect, it } from 'vitest';
 import { ayarOku, ayarYaz } from './ayar';
 import { bosDurum, disaAktar, iceAktar } from './depo';
 
-it('ayar yoksa eski davranış sürer', () => {
+it('ayar yoksa ekran açık kalır, izin ya da müzik kesen seçenek kapalıdır', () => {
   expect(ayarOku(bosDurum())).toEqual({
     otoDinlenme: true,
     ses: true,
     titresim: true,
-    ekranAcik: false,
-    kgAdimi: 2.5,
+    ekranAcik: true,
+    bildirim: false,
+    kilitli: false,
   });
 });
 
 it('değişen ayar ötekileri bozmaz ve yedekle taşınır', () => {
   let d = ayarYaz(bosDurum(), { ses: false });
-  d = ayarYaz(d, { kgAdimi: 1.25 });
+  d = ayarYaz(d, { ekranAcik: false });
   expect(ayarOku(iceAktar(disaAktar(d)))).toMatchObject({
     ses: false,
-    kgAdimi: 1.25,
+    ekranAcik: false,
     titresim: true,
   });
 });

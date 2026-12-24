@@ -1,6 +1,5 @@
 import type { Durum } from './depo';
 import { hareketAdlari } from './gelisim';
-import { oncekiKayit } from './gunluk';
 import { hareketBul, KAS_ETIKETLERI, type KasGrubu } from './hareketler';
 import { duzle } from './metin';
 import { gunEkle } from './tarih';
@@ -54,13 +53,15 @@ export function onerilenHareketler(
   const ara = duzle(aranan);
   const kas = yerine === null ? undefined : kaslari(yerine)[0];
   const haric = yerine === null ? '' : duzle(yerine);
+  const yapildi = (k: string) =>
+    Object.entries(d.gunluk ?? {}).some(([t, g]) => t < bugun && (g.setler?.[k] ?? 0) > 0);
   return [...hareketAdlari(d)]
     .filter(([k, ad]) => {
       const [ilk] = kaslari(ad);
       if (ad.includes(' + ') || k === haric || ilk === undefined) return false;
       return ara ? duzle(ad).includes(ara) : kas === undefined || ilk === kas;
     })
-    .map(([k, ad]) => ({ ad, yapildi: oncekiKayit(d, k, bugun) !== null }))
+    .map(([k, ad]) => ({ ad, yapildi: yapildi(k) }))
     .sort((a, b) => Number(b.yapildi) - Number(a.yapildi) || a.ad.localeCompare(b.ad, 'tr'))
     .slice(0, 8)
     .map((x) => x.ad);

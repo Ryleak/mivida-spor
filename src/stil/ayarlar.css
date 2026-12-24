@@ -73,7 +73,6 @@
 
 /* Dokunuş anında karşılık: basılan her şey parmağın altında tepki verir. */
 .set,
-.kg button,
 .goz,
 .hafta button,
 .gun-tasi,
@@ -84,7 +83,6 @@
   transition: transform 0.12s ease;
 }
 .set:active,
-.kg button:active,
 .izle:active,
 .sayac button:active {
   transform: scale(0.94);
@@ -202,52 +200,9 @@
   transform-origin: left;
   transition: transform 0.25s linear;
 }
-.rekorlar {
-  list-style: none;
-  padding: 0;
-}
-.rekorlar li + li {
-  border-top: 1px solid var(--cizgi);
-}
-.rekorlar a {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 52px;
-  padding: 6px 0;
-  text-decoration: none;
-}
-.rekorlar b,
-.rekorlar small {
-  display: block;
-}
-.rekorlar small {
-  font-size: var(--y-xs);
-  color: var(--soluk);
-}
-.rekorlar .iyi {
-  flex: none;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
 
-/* Dar sütunda sayı kısalır, düğme küçülmez. */
-.kg button {
-  flex: none;
-}
-.set-ayar .kg {
-  padding-inline: 5px;
-}
-.set-bas {
-  margin-top: 0;
-}
 .hafta b {
   white-space: nowrap;
-}
-.onceki a {
-  min-height: 44px;
-  padding-block: 12px;
 }
 /* Dar telefonda saat ve düğmeleri tek satırda kalır. */
 @media (max-width: 359px) {
@@ -260,8 +215,4 @@
   .spor-sure button {
     padding-inline: 10px;
   }
-}
-/* Kısa ekranda set ayarı sayaç çubuğunun üstünde kalacak kadar kayar. */
-.set-ayar {
-  scroll-margin-bottom: calc(165px + env(safe-area-inset-bottom));
 }

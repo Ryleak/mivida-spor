@@ -7,6 +7,8 @@
   --y-l: 16px;
   --y-xl: 22px;
   --y-xxl: 30px;
+  /* Yalnız idman halkasındaki sayaç; halkayla birlikte büyür, kol boyu uzaktan okunur. */
+  --y-sayac: clamp(34px, min(20cqw, 27cqh), 80px);
   /* Yazı aileleri: daraltılmış başlık/rakam + temiz gövde. */
   --font-baslik: 'Barlow Condensed', system-ui, sans-serif;
   --font-govde: 'Inter Variable', -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif;

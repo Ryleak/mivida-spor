@@ -31,7 +31,7 @@ export default function HareketNotu({
           rows={3}
           maxLength={200}
           value={yazi}
-          placeholder="Koltuk 4, dar tutuş"
+          placeholder="60 kg, koltuk 4, dar tutuş"
           onInput={(e) => setYazi(e.currentTarget.value)}
         />
       </label>

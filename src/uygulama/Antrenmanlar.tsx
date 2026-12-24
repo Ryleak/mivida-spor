@@ -1,31 +1,19 @@
 import { useState } from 'preact/hooks';
 import { adresYap } from '../lib/adres';
-import { setiDuzelt, setiSil } from '../lib/antrenman';
-import { ayarOku } from '../lib/ayar';
-import type { Durum } from '../lib/depo';
 import {
   antrenmaniSil,
   antrenmanGunleri,
-  birAyOnce,
-  gucSerisi,
   gunDokumu,
-  hareketGecmisi,
-  setKisa,
   setlerYaz,
-  setYaz,
   sonBosGun,
-  tekrarBasi,
   unutulaniEkle,
-  type HareketGunu,
 } from '../lib/gecmis';
 import { GUNLER, HAFTA, haftaninGunu, sporOku } from '../lib/program';
 import { gunEkle } from '../lib/tarih';
 import AntrenmanOzeti from './AntrenmanOzeti';
-import Cizgi from './Cizgi';
 import Kart from './Kart';
 import type { EkranOzellik } from './ortak';
 import Pencere from './Pencere';
-import SetAyar, { ayariGoster, SetSil } from './SetAyar';
 
 const tarihYaz = (t: string) =>
   new Date(`${t}T00:00:00`).toLocaleDateString('tr', {
@@ -124,72 +112,28 @@ function UnutulanEkle({ durum, bugun, degistir, kapat }: EkranOzellik & { kapat:
           </button>
         ))}
       </div>
-      <p class="soluk">Setler son ağırlığınla eklenir; sonraki sayfada tek tek düzeltirsin.</p>
     </Pencere>
   );
 }
 
-/** Tek günün antrenmanı: her hareketin her seti; sete dokununca düzeltilir. */
+/** Tek günün antrenmanı; kilo ve tekrar yalnız eski kayıtlarda yazar. */
 export function AntrenmanGunu({ durum, bugun, degistir, tarih }: EkranOzellik & { tarih: string }) {
-  const [secili, setSecili] = useState<{ anahtar: string; set: number } | null>(null);
   const g = antrenmanGunleri(durum).find((x) => x.tarih === tarih);
   if (!g) return <p class="soluk">Bu tarihte kayıtlı antrenman yok.</p>;
-  const { kgAdimi } = ayarOku(durum);
   return (
     <>
       <AntrenmanOzeti durum={durum} tarih={tarih} baslik={g.ad} />
-      {gunDokumu(durum, tarih).map((h) => {
-        const sira = secili?.anahtar === h.anahtar ? secili.set : -1;
-        const set = h.setler[sira];
-        return (
-          <section key={h.anahtar} class="kutu hareket">
-            <a class="olcum-ac" href={adresYap('hareket-gecmis', h.anahtar)}>
-              {h.ad}
-            </a>
-            {h.agirlikli ? (
-              <div class="setler agirlikli">
-                {h.setler.map((s, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    class={`set ${i === sira ? 'secili' : ''}`}
-                    aria-pressed="true"
-                    aria-label={`${i + 1}. set: ${setYaz(s)}. Düzelt`}
-                    onClick={(e) => {
-                      ayariGoster(e.currentTarget);
-                      setSecili(i === sira ? null : { anahtar: h.anahtar, set: i });
-                    }}
-                  >
-                    <small>{i + 1}. set</small>
-                    <span>{setKisa(s)}</span>
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <p class="soluk">{setlerYaz(h.setler)}</p>
-            )}
-            {set && (
-              <>
-                <SetAyar
-                  ad={h.ad}
-                  sira={sira}
-                  set={set}
-                  kgAdimi={kgAdimi}
-                  tekrarBasi={tekrarBasi(durum, h.anahtar)}
-                  duzelt={(yeni) => degistir(setiDuzelt(durum, tarih, h, sira, yeni))}
-                />
-                <SetSil
-                  sira={sira}
-                  sil={() => {
-                    setSecili(null);
-                    degistir(setiSil(durum, tarih, h, sira), `${sira + 1}. set silindi.`);
-                  }}
-                />
-              </>
-            )}
-          </section>
-        );
-      })}
+      <section class="kutu">
+        <h2>Yaptıkların</h2>
+        <ul class="liste">
+          {gunDokumu(durum, tarih).map((h) => (
+            <li key={h.anahtar} class="gecmis-gun">
+              <b>{h.ad}</b>
+              <span class="soluk">{setlerYaz(h.setler)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
       {tarih < bugun && (
         <button
           type="button"
@@ -199,89 +143,6 @@ export function AntrenmanGunu({ durum, bugun, degistir, tarih }: EkranOzellik & 
           Bu antrenmanı sil
         </button>
       )}
-    </>
-  );
-}
-
-function Setler({ gun }: { gun: HareketGunu }) {
-  if (gun.setler.every((s) => s.kg === 0 && s.tekrar === 0)) return <p>{setlerYaz(gun.setler)}</p>;
-  return (
-    <ol class="gecmis-set">
-      {gun.setler.map((s, i) => (
-        <li key={i}>
-          <small>{i + 1}. set</small>
-          <b>{setYaz(s)}</b>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-/** Tek hareketin geçmişi: bir ay önceyle karşılaştırma, çizgi ve bütün günler. */
-export function HareketGecmisi({
-  durum,
-  anahtar,
-  ad,
-  bugun,
-}: {
-  durum: Durum;
-  anahtar: string;
-  ad: string;
-  bugun: string;
-}) {
-  const l = hareketGecmisi(durum, anahtar);
-  const [son] = l;
-  if (!son) return <p class="soluk">Bu hareketi yaptıkça setlerin burada birikir.</p>;
-  const ay = birAyOnce(l, bugun);
-  const guc = gucSerisi(durum, anahtar);
-  const seri = l
-    .map((x) => ({ tarih: x.tarih, deger: Math.max(...x.setler.map((s) => s.kg)) }))
-    .filter((x) => x.deger > 0)
-    .reverse();
-  return (
-    <>
-      <section class="kutu">
-        <h2>Son antrenman</h2>
-        <p class="soluk">{son.tarih === bugun ? 'Bugün' : tarihYaz(son.tarih)}</p>
-        <Setler gun={son} />
-      </section>
-      <section class="kutu">
-        <h2>Bir ay önce</h2>
-        {ay ? (
-          <>
-            <p class="soluk">{tarihYaz(ay.tarih)}</p>
-            <Setler gun={ay} />
-          </>
-        ) : (
-          <p class="soluk">O günlerde bu hareketin kaydı yok.</p>
-        )}
-      </section>
-      {guc.length > 1 && (
-        <section class="kutu">
-          <h2>Tahmini güç</h2>
-          <Cizgi seri={guc} birim="kg" ad={`${ad}, tahmini güç`} />
-          <p class="soluk">
-            Bir kez kaldırabileceğin tahmini ağırlık. Aynı kiloda tekrarın artınca da yükselir.
-          </p>
-        </section>
-      )}
-      {seri.length > 1 && (
-        <section class="kutu">
-          <h2>En ağır set</h2>
-          <Cizgi seri={seri} birim="kg" ad={`${ad}, en ağır set`} />
-        </section>
-      )}
-      <section class="kutu">
-        <h2>Bütün günler</h2>
-        <ul class="liste">
-          {l.map((x) => (
-            <li key={x.tarih} class="gecmis-gun">
-              <b>{tarihYaz(x.tarih)}</b>
-              <span class="soluk">{setlerYaz(x.setler)}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
     </>
   );
 }

@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Ayar } from '../lib/ayar';
-import { KRONOMETRE_ANAHTARI, kronometreOku, type Kronometre } from '../lib/kronometre';
+import {
+  dinlenmeyiAyarla,
+  KRONOMETRE_ANAHTARI,
+  kronometreOku,
+  sureKisa,
+  type Kronometre,
+} from '../lib/kronometre';
+import { bildirimiKaldir, birKezCal, calmadanGec, kilitliBaslat, kilitliDurdur } from './ses';
 
 const dinleyiciler = new Set<() => void>();
 // Depolama kapalıysa süre yalnız bellekte tutulur.
@@ -39,51 +46,33 @@ export function useKronometre(
   ];
 }
 
-let ses: AudioContext | null = null;
-/** Tarayıcı sesi yalnız dokunuşla açar; sete dokununca hazırlanır. */
-export function sesiHazirla() {
-  try {
-    ses ??= new AudioContext();
-    if (ses.state !== 'running') void ses.resume();
-  } catch {
-    ses = null;
-  }
-}
-/** Dinlenmenin dolduğunu bildirir; ayarda açılınca da örnek olarak çalar. */
-export function cal({ ses: sesli, titresim }: Pick<Ayar, 'ses' | 'titresim'>) {
-  if (titresim) navigator.vibrate?.([200, 100, 200]);
-  if (!sesli || ses?.state !== 'running') return;
-  for (const i of [0, 1, 2]) {
-    const t = ses.currentTime + i * 0.25;
-    const o = ses.createOscillator();
-    const g = ses.createGain();
-    o.frequency.value = 880;
-    g.gain.setValueAtTime(0.25, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-    o.connect(g);
-    g.connect(ses.destination);
-    o.start(t);
-    o.stop(t + 0.2);
-  }
-}
-
-let sonCalan = 0;
-/** Aynı sürenin bitişini iki ekran birden bildirse de bir kez çalar; geç kalan hiç çalmaz. */
-export function birKezCal(bitis: number, ayar: Pick<Ayar, 'ses' | 'titresim'>) {
-  if (sonCalan === bitis || Date.now() - bitis > 3000) return;
-  sonCalan = bitis;
-  cal(ayar);
-}
-
 /** Dolan dinlenme bu kadar beklerse unutulmuş sayılır. */
 const UNUTULDU_MS = 15 * 60_000;
 
-/** Set arası dinlenme ve süreyle yapılan hareketin sayımı; alt çubuğun içinde durur, ekran değişse de saymayı sürdürür. */
+/**
+ * Set arası dinlenme ve süreyle yapılan hareketin sayımı; alt çubuğun içinde durur, ekran değişse
+ * de saymayı sürdürür. İdman ekranında görünmez ama sesi, bildirimi ve ekran kilidini o yürütür.
+ */
 export default function DinlenmeSayaci({ bugun, ayar }: { bugun: string; ayar: Ayar }) {
   const [{ bitis: dinlenme, uzunluk: dinlenmeBoyu, baslangic, is }, yaz] = useKronometre(bugun);
   const bitis = is?.bitis ?? dinlenme;
   const uzunluk = is?.uzunluk ?? dinlenmeBoyu;
+  const bittiYazisi = is ? 'Süre doldu' : 'Dinlenme bitti';
   const [, ciz] = useState(0);
+  // Zamanlayıcıdan önce kurulur; süre dolduğunda dosyanın çaldığı bilinsin.
+  useEffect(() => {
+    if (bitis === null || !ayar.kilitli || !ayar.ses) return;
+    kilitliBaslat(bitis, is ? 'Süre' : 'Dinlenme');
+    return kilitliDurdur;
+  }, [bitis, ayar.kilitli, ayar.ses]);
+  useEffect(() => {
+    const kaldir = () => {
+      if (document.visibilityState === 'visible') void bildirimiKaldir();
+    };
+    kaldir();
+    document.addEventListener('visibilitychange', kaldir);
+    return () => document.removeEventListener('visibilitychange', kaldir);
+  }, [bitis]);
   useEffect(() => {
     if (bitis === null) return;
     const say = () => {
@@ -91,12 +80,12 @@ export default function DinlenmeSayaci({ bugun, ayar }: { bugun: string; ayar: A
       ciz((n) => n + 1);
       // Süre dolunca çubuk kapanmaz, fazlasını sayar; sete ne zaman geçileceği kullanıcınındır.
       if (ms < -UNUTULDU_MS && !is) yaz((k) => (k.bitis === bitis ? { ...k, bitis: null } : k));
-      if (ms <= 0) birKezCal(bitis, ayar);
+      if (ms <= 0) birKezCal(bitis, ayar, bittiYazisi);
     };
     say();
     const z = setInterval(say, 250);
     return () => clearInterval(z);
-  }, [bitis, ayar.ses, ayar.titresim]);
+  }, [bitis, ayar.ses, ayar.titresim, ayar.bildirim]);
 
   const acik = bitis !== null || (ayar.ekranAcik && baslangic !== null);
   useEffect(() => {
@@ -135,7 +124,7 @@ export default function DinlenmeSayaci({ bugun, ayar }: { bugun: string; ayar: A
       <span>{doldu ? 'Doldu' : is ? 'Süre' : 'Dinlen'}</span>
       <b>
         {doldu && '+'}
-        {Math.floor(sn / 60)}:{String(sn % 60).padStart(2, '0')}
+        {sureKisa(sn)}
       </b>
       {is ? (
         <>
@@ -149,7 +138,7 @@ export default function DinlenmeSayaci({ bugun, ayar }: { bugun: string; ayar: A
               if (doldu) return;
               // Elle bitirilen süre için ses çalmaz.
               const simdi = Date.now();
-              sonCalan = simdi;
+              calmadanGec(simdi);
               yaz((k) => (k.is ? { ...k, is: { ...k.is, bitis: simdi } } : k));
             }}
           >
@@ -158,19 +147,7 @@ export default function DinlenmeSayaci({ bugun, ayar }: { bugun: string; ayar: A
         </>
       ) : (
         <>
-          <button
-            type="button"
-            onClick={() =>
-              yaz((k) => {
-                const yeni = Math.max(bitis, Date.now()) + 15_000;
-                return {
-                  ...k,
-                  bitis: yeni,
-                  uzunluk: Math.max((k.uzunluk ?? 0) + (doldu ? 0 : 15_000), yeni - Date.now()),
-                };
-              })
-            }
-          >
+          <button type="button" onClick={() => yaz((k) => dinlenmeyiAyarla(k, 15_000, Date.now()))}>
             +15 sn
           </button>
           <button type="button" onClick={() => yaz((k) => ({ ...k, bitis: null }))}>

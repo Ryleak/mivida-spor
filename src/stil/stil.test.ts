@@ -10,6 +10,6 @@ it.each(Object.entries(dosyalar))('%s yazı boyunu yalnız ölçekten alır', (_
   const boylar = [...css.matchAll(/font-size:\s*([^;]+);/g)].map((m) => m[1] ?? '');
   // Dosya boş okunursa sınama geçmiş sayılmasın.
   expect(boylar.length).toBeGreaterThan(0);
-  const izinli = /^var\(--y-(xs|s|m|govde|l|xl|xxl)\)$/;
+  const izinli = /^var\(--y-(xs|s|m|govde|l|xl|xxl|sayac)\)$/;
   expect(boylar.filter((b) => !izinli.test(b))).toEqual([]);
 });

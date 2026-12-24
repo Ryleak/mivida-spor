@@ -1,19 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import {
   antrenmanYaz,
-  artirabilirMi,
+  geriAlinacak,
   gunleriDegistir,
   hepsiniYaz,
   idmanGunu,
-  kgPlani,
-  setiDuzelt,
-  setiSil,
   setleriYaz,
+  sonrakiSira,
   yapilanSetler,
 } from './antrenman';
 import { bosDurum, type Durum } from './depo';
-import { gunKaydi, oncekiKayit } from './gunluk';
-import { baslat, duraklat, gecenSaniye, kronometreOku } from './kronometre';
+import { gunKaydi } from './gunluk';
+import {
+  baslat,
+  dinlenmeyiAyarla,
+  duraklat,
+  durdur,
+  gecenSaniye,
+  kronometreOku,
+  sureKisa,
+  surdur,
+} from './kronometre';
 import { sporOku, type Hareket } from './program';
 
 const BUGUN = '2026-12-15';
@@ -21,78 +28,62 @@ const [press, kosu] = sporOku('Incline Press 3x6-10\nYürüyüş 15 dk').hareket
   Hareket,
   Hareket,
 ];
-const gecmis = (): Durum => ({
+/** Kilo ve tekrarın yazıldığı günlerden kalan kayıt. */
+const eski = (): Durum => ({
   ...bosDurum(),
   gunluk: {
-    '2026-12-08': {
+    [BUGUN]: {
       kg: { [press.anahtar]: 30 },
-      setler: { [press.anahtar]: 3 },
-      tekrar: { [press.anahtar]: [10, 9, 8] },
+      setKg: { [press.anahtar]: [25, 30] },
+      setler: { [press.anahtar]: 2 },
+      tekrar: { [press.anahtar]: [10, 9] },
     },
   },
 });
 
 describe('antrenman kaydı', () => {
-  it('sete dokununca görünen ağırlık ve geçen seferki tekrar bugüne yazılır', () => {
-    const k = gunKaydi(setleriYaz(gecmis(), BUGUN, press, 2), BUGUN);
-    expect(k.kg).toEqual({ [press.anahtar]: 30 });
-    expect(k.tekrar).toEqual({ [press.anahtar]: [10, 9] });
+  it('set yalnız sayı olarak yazılır; kilo ve tekrar uydurulmaz', () => {
+    expect(gunKaydi(setleriYaz(bosDurum(), BUGUN, press, 2), BUGUN)).toEqual({
+      setler: { [press.anahtar]: 2 },
+    });
   });
 
-  it('geçmiş yoksa tekrar hedefin altından başlar, düzeltilen korunur', () => {
-    let d = setleriYaz(bosDurum(), BUGUN, press, 1);
-    expect(gunKaydi(d, BUGUN).tekrar).toEqual({ [press.anahtar]: [6] });
-    expect(gunKaydi(d, BUGUN).kg).toEqual({});
-    d = setleriYaz(setiDuzelt(d, BUGUN, press, 0, { tekrar: 8 }), BUGUN, press, 2);
-    expect(gunKaydi(d, BUGUN).tekrar).toEqual({ [press.anahtar]: [8, 6] });
-  });
-
-  it('her setin ağırlığı ayrı kalır; sonraki set öncekinden başlar', () => {
-    let d = setleriYaz(gecmis(), BUGUN, press, 1);
-    d = setiDuzelt(d, BUGUN, press, 0, { kg: 20 });
-    expect(kgPlani(d, BUGUN, press)).toEqual([20, 20, 20]);
-    d = setiDuzelt(setleriYaz(d, BUGUN, press, 2), BUGUN, press, 1, { kg: 22.5 });
-    d = setiDuzelt(setleriYaz(d, BUGUN, press, 3), BUGUN, press, 2, { kg: 25 });
-    expect(yapilanSetler(gunKaydi(d, BUGUN), press.anahtar).map((s) => s.kg)).toEqual([
-      20, 22.5, 25,
+  it('eski kilo ve tekrar silinmez, yeni sete taşınmaz', () => {
+    const d = setleriYaz(eski(), BUGUN, press, 3);
+    expect(yapilanSetler(gunKaydi(d, BUGUN), press.anahtar)).toEqual([
+      { kg: 25, tekrar: 10 },
+      { kg: 30, tekrar: 9 },
+      { kg: 0, tekrar: 0 },
     ]);
-    expect(gunKaydi(d, BUGUN).kg).toEqual({ [press.anahtar]: 25 });
-    // Sonraki hafta aynı artış önerilir; ilk set ağırlaşınca kalanlar da kayar.
-    const sonra = '2026-12-22';
-    expect(kgPlani(d, sonra, press)).toEqual([20, 22.5, 25]);
-    d = setiDuzelt(setleriYaz(d, sonra, press, 1), sonra, press, 0, { kg: 22.5 });
-    expect(kgPlani(d, sonra, press)).toEqual([22.5, 25, 27.5]);
   });
 
   it('set başına ağırlığı olmayan eski kayıt günün tek ağırlığıyla okunur', () => {
-    expect(yapilanSetler(gunKaydi(gecmis(), '2026-12-08'), press.anahtar)).toEqual([
-      { kg: 30, tekrar: 10 },
-      { kg: 30, tekrar: 9 },
-      { kg: 30, tekrar: 8 },
-    ]);
+    const k = { setler: { a: 2 }, kg: { a: 30 }, tekrar: { a: [8, 7] } };
+    expect(yapilanSetler(k, 'a').map((s) => s.kg)).toEqual([30, 30]);
   });
 
-  it('silinen set çıkar, diğerleri kalır; hepsi silinince ağırlık da gider', () => {
-    let d = setleriYaz(gecmis(), BUGUN, press, 2);
-    d = setiSil(setiDuzelt(d, BUGUN, press, 1, { kg: 35 }), BUGUN, press, 0);
-    expect(yapilanSetler(gunKaydi(d, BUGUN), press.anahtar)).toEqual([{ kg: 35, tekrar: 9 }]);
-    d = setiSil(d, BUGUN, press, 0);
-    expect(gunKaydi(d, BUGUN).kg).toEqual({});
-    expect(gunKaydi(d, BUGUN).setler).toEqual({ [press.anahtar]: 0 });
+  it('toplu bitirir, işaretleri kaldırır', () => {
+    const d = hepsiniYaz(bosDurum(), BUGUN, [press, kosu], true);
+    expect(gunKaydi(d, BUGUN).setler).toEqual({ [press.anahtar]: 3, [kosu.anahtar]: 1 });
+    expect(gunKaydi(d, BUGUN).antrenman?.bitti).toBe(true);
+    const bos = gunKaydi(hepsiniYaz(d, BUGUN, [press, kosu], false), BUGUN);
+    expect(bos.setler).toEqual({ [press.anahtar]: 0, [kosu.anahtar]: 0 });
   });
+});
 
-  it('toplu bitirmede ağırlık yazılır, girilmeyen tekrar uydurulmaz', () => {
-    const k = gunKaydi(hepsiniYaz(gecmis(), BUGUN, [press, kosu], true), BUGUN);
-    expect(k.setler).toEqual({ [press.anahtar]: 3, [kosu.anahtar]: 1 });
-    expect(k.kg).toEqual({ [press.anahtar]: 30 });
-    expect(k.tekrar).toEqual({ [press.anahtar]: [0, 0, 0] });
-    expect(k.antrenman?.bitti).toBe(true);
+describe('sıradaki hareket', () => {
+  const l = sporOku('A 2x5\nB 1x5\nC 1x5').hareketler;
+  it('sonrakine geçer, sonda atlanana döner, hepsi bitince yoktur', () => {
+    expect(sonrakiSira({ setler: { a: 2 } }, l, 0)).toBe(1);
+    expect(sonrakiSira({ setler: { a: 1, b: 1, c: 1 } }, l, 2)).toBe(0);
+    expect(sonrakiSira({ setler: { a: 2, b: 1, c: 1 } }, l, 2)).toBeUndefined();
   });
-
-  it('yalnız her set üst sınıra ulaştıysa artırmayı önerir', () => {
-    expect(artirabilirMi(press, oncekiKayit(gecmis(), press.anahtar, BUGUN))).toBe(false);
-    expect(artirabilirMi(press, { kg: 30, tekrar: [10, 10, 11] })).toBe(true);
-    expect(artirabilirMi(press, { kg: 30, tekrar: [10, 10] })).toBe(false);
+  it('geri alma son işaretlenenden, bilinmiyorsa açık ve önceki hareketten yapılır', () => {
+    const k = { setler: { a: 2, c: 1 } };
+    expect(geriAlinacak(k, l, 1, 2)).toBe(2);
+    expect(geriAlinacak(k, l, 2, null)).toBe(2);
+    expect(geriAlinacak(k, l, 1, null)).toBe(0);
+    expect(geriAlinacak({}, l, 1, null)).toBeUndefined();
   });
 });
 
@@ -131,5 +122,29 @@ describe('antrenman saati', () => {
     expect(kronometreOku(JSON.stringify(a), BUGUN)).toEqual(a);
     expect(kronometreOku(JSON.stringify(a), '2026-12-16').baslangic).toBeNull();
     expect(kronometreOku('{bozuk', BUGUN).birikmis).toBe(0);
+  });
+
+  it('durdurunca dinlenme de durur, sürünce kalanı sayar', () => {
+    const k = { ...baslat(kronometreOku(null, BUGUN), 0), bitis: 90_000, uzunluk: 90_000 };
+    const d = durdur(k, 30_000);
+    expect(d).toMatchObject({ bitis: null, kalan: 60_000, baslangic: null });
+    const s = surdur(d, 500_000);
+    expect(s.bitis).toBe(560_000);
+    expect(s.kalan).toBeUndefined();
+    expect(gecenSaniye(s, 510_000)).toBe(40);
+    // Dolmuş dinlenmeden kalan yoktur.
+    expect(surdur(durdur(k, 95_000), 100_000).bitis).toBeNull();
+  });
+
+  it('dinlenme uzar, kısalır, geçmişe düşmez', () => {
+    const k = { ...kronometreOku(null, BUGUN), bitis: 90_000, uzunluk: 90_000 };
+    expect(dinlenmeyiAyarla(k, 15_000, 10_000)).toMatchObject({ bitis: 105_000, uzunluk: 105_000 });
+    expect(dinlenmeyiAyarla(k, -15_000, 10_000)).toMatchObject({ bitis: 75_000, uzunluk: 75_000 });
+    expect(dinlenmeyiAyarla(k, -15_000, 80_000).bitis).toBe(80_000);
+    expect(dinlenmeyiAyarla(k, 15_000, 100_000).bitis).toBe(115_000);
+  });
+
+  it('süreyi kısa yazar', () => {
+    expect([5, 65, 3725].map(sureKisa)).toEqual(['0:05', '1:05', '1:02:05']);
   });
 });

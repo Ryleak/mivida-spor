@@ -66,18 +66,6 @@ export function hareketAdlari(d: Durum): Map<string, string> {
 export const adBul = (adlar: ReadonlyMap<string, string>, anahtar: string): string =>
   adlar.get(anahtar) ?? anahtar.charAt(0).toLocaleUpperCase('tr') + anahtar.slice(1);
 
-/** Hareketlerin ağırlık geçmişi; en son çalışılan başta. */
-export function agirlikSerileri(d: Durum): { anahtar: string; ad: string; seri: Nokta[] }[] {
-  const ad = hareketAdlari(d);
-  const seriler = new Map<string, Nokta[]>();
-  for (const [tarih, g] of Object.entries(d.gunluk ?? {}))
-    for (const [k, deger] of Object.entries(g.kg ?? {}))
-      if (deger > 0) seriler.set(k, [...(seriler.get(k) ?? []), { tarih, deger }]);
-  return [...seriler]
-    .map(([k, l]) => ({ anahtar: k, ad: adBul(ad, k), seri: sirala(l) }))
-    .sort((a, b) => (b.seri.at(-1)?.tarih ?? '').localeCompare(a.seri.at(-1)?.tarih ?? ''));
-}
-
 /** Haftanın pazartesisi; `kaydir` -1 ise geçen hafta. */
 export function haftaBasi(bugun: string, kaydir = 0): string {
   const g = new Date(`${bugun}T00:00:00Z`).getUTCDay();

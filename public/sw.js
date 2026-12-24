@@ -28,6 +28,17 @@ self.addEventListener('message', (e) => {
   );
 });
 
+// Sayaç bildirimine dokununca açık uygulamaya dönülür, kapalıysa açılır.
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(
+    self.clients
+      .matchAll({ type: 'window', includeUncontrolled: true })
+      .then((l) => l.find((c) => c.url.startsWith(self.registration.scope)))
+      .then((c) => c?.focus() ?? self.clients.openWindow(self.registration.scope)),
+  );
+});
+
 async function agdan(istek, tazele = false) {
   // Sayfalar tarayıcının HTTP önbelleğinden değil, sunucuya sorularak gelir; yeni sürüm hemen görünür.
   // Gezinme isteği ayarla kopyalanamaz; aynı adres yeni istekle sorulur.

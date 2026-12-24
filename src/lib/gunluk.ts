@@ -8,6 +8,7 @@ import { gunEkle } from './tarih';
 export const gunKaydiSemasi = z.looseObject({
   /** Hareket → tamamlanan set sayısı. */
   setler: z.record(z.string(), z.number()).optional(),
+  // Üçü artık yazılmaz, eski kayıtlarda okunur (ADR-0011).
   /** Hareket → o günün en ağır seti; setKg'den önceki kayıtlarda tek ağırlık budur. */
   kg: z.record(z.string(), z.number()).optional(),
   /** Hareket → her setin ağırlığı. */
@@ -38,39 +39,6 @@ export const gunYaz = (d: Durum, tarih: string, yeni: Partial<GunKaydi>): Durum 
   ...d,
   gunluk: { ...d.gunluk, [tarih]: { ...gunKaydi(d, tarih), ...yeni } },
 });
-
-/** Bu harekette en son yazılan ağırlık. */
-export function sonKg(d: Durum, anahtar: string, tarih: string): number | null {
-  const gunler = Object.keys(d.gunluk ?? {})
-    .filter((t) => t <= tarih)
-    .sort()
-    .reverse();
-  for (const t of gunler) {
-    const kg = d.gunluk?.[t]?.kg?.[anahtar];
-    if (kg !== undefined) return kg;
-  }
-  return null;
-}
-
-/** Bu hareketin bugünden önceki son kaydı: ağırlık, yapılan set, tekrarlar ve tarih. */
-export function oncekiKayit(
-  d: Durum,
-  anahtar: string,
-  bugun: string,
-): { tarih: string; kg: number; set: number; tekrar: number[] } | null {
-  const gunler = Object.keys(d.gunluk ?? {})
-    .filter((t) => t < bugun)
-    .sort()
-    .reverse();
-  for (const tarih of gunler) {
-    const g = d.gunluk?.[tarih];
-    const kg = g?.kg?.[anahtar];
-    const tekrar = g?.tekrar?.[anahtar] ?? [];
-    if ((kg !== undefined && kg > 0) || tekrar.some((n) => n > 0))
-      return { tarih, kg: kg ?? 0, set: g?.setler?.[anahtar] ?? 0, tekrar };
-  }
-  return null;
-}
 
 /** Takviye zamanını işaretler ya da geri alır; sayılan stoktan bir alım düşer ya da geri konur. */
 export function takviyeIsaretle(d: Durum, tarih: string, zaman: string, icerik: string[]): Durum {

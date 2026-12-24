@@ -7,7 +7,7 @@ Yol haritası: [docs/PLAN.md](docs/PLAN.md) · Kararlar: [docs/adr/](docs/adr/RE
 
 Antrenman, takviye ve ölçü takibi. Önce sahibi kullanır, sonra herkese açılır.
 
-Akış: program → bugünün antrenmanı → set, ağırlık ve tekrar → geçmiş ve gelişim.
+Akış: program → bugünün antrenmanı → seti bitir, dinlen → geçmiş ve gelişim. İdmanda kilo ve tekrar sorulmaz. → ADR-0011
 
 Kardeş uygulamalar: Mivida Spor, Mivida Yemek, Mivida Rutin (ADR-0010). Ortak dosyada düzeltilen hata ötekilere de taşınır.
 
@@ -38,7 +38,7 @@ Astro 7 (statik), Preact 11, three.js, TypeScript 6, zod 4, Vitest 5, pnpm 12. Y
 - Renkler yalnız `src/stil/tema.css` değişkenlerinden gelir; açık ve koyu tema birlikte sınanır.
 - Hiçbir öğe başka bir öğenin ya da içeriğin üstüne binmez: yüzen düğme, yüzen bildirim ve taşan alan yasaktır. Sabit kalması gereken şey alt çubuğun (`.alt`) ya da pencerenin opak başlık ve alt çubuğunun (`.alt-cubuk`) içine, akışta yer kaplayarak konur. Her ekran 320 ve 375 px genişlikte sınanır; iPhone Safari’nin yerel form alanları dahil.
 - **Ekran standardı (bütün ekranlar, yeni yazılanlar dahil):** sıkı ve telefona göre.
-  - Başlıklar, büyük rakamlar ve ana düğmeler `Barlow Condensed`, gövde `Inter Variable` (ikisi de yerel paketli). Boy yalnız `tema.css` ölçeğinden gelir (`--y-xs` … `--y-xxl`); CSS'e piksel boy yazılmaz, `stil.test.ts` durdurur. Form alanı en az 16 px (iPhone yakınlaştırmasın).
+  - Başlıklar, büyük rakamlar ve ana düğmeler `Barlow Condensed`, gövde `Inter Variable` (ikisi de yerel paketli). Boy yalnız `tema.css` ölçeğinden gelir (`--y-xs` … `--y-xxl`, idman halkasında `--y-sayac`); CSS'e piksel boy yazılmaz, `stil.test.ts` durdurur. Form alanı en az 16 px (iPhone yakınlaştırmasın).
   - Kenar boşluğu `--kenar`, kutu içi `--ic`, kutular arası `--ara`, köşe `--kose`. İlk ekranda asıl iş ve ana düğme, kaydırmadan görünür.
   - Gün seçimi her yerde `GunSec` hafta şerididir: kartta gün adı ve o gün ne olduğu yazar.
   - Liste öğesi karttır (`Kart`, `.kartlar`, `.is`): dokununca kendi sayfası açılır, yerinde aşağı doğru açılmaz. Geri bağlantısı ve telefonun geri hareketi listeye döner; adres `adresYap` ile kurulur. Sayfada asıl düğme en üsttedir.

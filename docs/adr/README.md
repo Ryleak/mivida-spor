@@ -11,5 +11,6 @@
 | [0008](0008-gomulu-hareket-studyosu.md) | Kas modelli hareket stüdyosu çerçevede açılır |
 | [0009](0009-mivida-adi.md) | Görünen ad Mivida (adres maddesi 0010 ile değişti) |
 | [0010](0010-uce-ayrildi.md) | Mivida üçe ayrıldı: Spor, Yemek, Rutin |
+| [0011](0011-sade-idman.md) | İdmanda yalnız set sayılır; sayaç kilit ekranında ses dosyasıyla sürer |
 
 Yeni ADR: yığın, veri yeri ya da CLAUDE.md §3 maddelerinden biri değişeceğinde.
