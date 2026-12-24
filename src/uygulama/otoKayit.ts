@@ -1,5 +1,13 @@
-import { disaAktar, type Durum } from '../lib/depo';
-import { bulutaYaz, bulutYeniMi, GIST_ANAHTARI, gistAyariOku, type GistAyari } from '../lib/gist';
+import { disaAktar, iceAktar, kaydet, yukle, type Durum } from '../lib/depo';
+import { bosMu } from '../lib/durum';
+import {
+  bulutaYaz,
+  buluttanOku,
+  bulutYeniMi,
+  GIST_ANAHTARI,
+  gistAyariOku,
+  type GistAyari,
+} from '../lib/gist';
 import { UYGULAMA } from '../lib/kimlik';
 import { otoBulut } from '../lib/otoBulut';
 import { yedekAlindi } from '../lib/yedekHatirlat';
@@ -12,6 +20,9 @@ export const ayarKaydet = (a: GistAyari | null) => {
 
 const BEKLIYOR_ANAHTARI = `${UYGULAMA.id}:gist-bekliyor`;
 
+/** Başka cihazın kaydı kendiliğinden alınınca yayılır; ekran yeni kaydı gösterir. */
+export const BULUTTAN_GELDI = `${UYGULAMA.id}:buluttan`;
+
 /** Uygulamanın tek otomatik bulut kaydedicisi. */
 export const bulut = otoBulut({
   ayarOku: () => gistAyariOku(localStorage),
@@ -21,6 +32,27 @@ export const bulut = otoBulut({
   },
   yaz: (a, icerik, zorla) => bulutaYaz(a, icerik, zorla),
   yeniMi: (a) => bulutYeniMi(a),
+  oku: async (a) => {
+    const s = await buluttanOku(a);
+    let yeni: Durum;
+    try {
+      yeni = iceAktar(s.icerik);
+    } catch {
+      return null;
+    }
+    // Dolu cihaz boş kayıtla habersiz boşalmasın; o zaman kullanıcı seçer.
+    if (bosMu(yeni) && !bosMu(yukle(localStorage))) return null;
+    return () => {
+      try {
+        kaydet(yeni, localStorage);
+      } catch {
+        return false;
+      }
+      ayarKaydet(s.ayar);
+      window.dispatchEvent(new Event(BULUTTAN_GELDI));
+      return true;
+    };
+  },
   bekliyorOku: () => localStorage.getItem(BEKLIYOR_ANAHTARI) !== null,
   bekliyorYaz: (b) => {
     try {

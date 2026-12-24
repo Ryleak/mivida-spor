@@ -17,6 +17,10 @@ export interface OtoBulutBagimlilik {
   ayarYaz: (a: GistAyari) => void;
   yaz: (a: GistAyari, icerik: string, zorla: boolean) => Promise<GistAyari>;
   yeniMi: (a: GistAyari) => Promise<boolean>;
+  /**
+   * Buluttaki kaydı okur, cihaza yazacak işi döner. Kendiliğinden alınması güvenli değilse null; ulaşılamazsa hata.
+   */
+  oku: (a: GistAyari) => Promise<(() => boolean) | null>;
   /** Buluta ulaşmamış değişiklik var mı; uygulama kapansa da hatırlanır. */
   bekliyorOku: () => boolean;
   bekliyorYaz: (b: boolean) => void;
@@ -103,8 +107,23 @@ export function otoBulut(b: OtoBulutBagimlilik) {
         return;
       }
       // Bakarken bu cihaz kayıt yaptıysa sonuç eskidir.
-      const { tur } = hal as BulutHali;
-      if (yeni && tur === 'tamam' && b.ayarOku()?.surum === ayar.surum) ayarla({ tur: 'cakisma' });
+      const ayni = () => (hal as BulutHali).tur === 'tamam' && b.ayarOku()?.surum === ayar.surum;
+      if (!yeni || !ayni()) return;
+      // Bu cihazda gönderilmemiş bir şey yoksa sorulacak bir şey de yoktur (ADR-0012).
+      const temiz = () => ayar.surum !== undefined && bekleyen === null && !b.bekliyorOku();
+      if (temiz()) {
+        let al: (() => boolean) | null;
+        try {
+          al = await b.oku(ayar);
+        } catch {
+          // İnternet kesildi; uygulamaya bir sonraki dönüşte yeniden bakılır.
+          return;
+        }
+        // Okurken bu cihazda değişiklik yapıldıysa onun kaydı çakışmayı kendisi görür.
+        if (!ayni()) return;
+        if (al && temiz() && al()) return ayarla({ tur: 'tamam', zaman: b.simdi() });
+      }
+      ayarla({ tur: 'cakisma' });
     },
     /** Uygulamadan çıkarken ya da "Şimdi kaydet" ile hemen gönderir. */
     simdiGonder: (icerik?: string, zorla = false) => {

@@ -34,4 +34,8 @@ Mivida'nın önceki fazları eski `life-app` reposundadır.
 - [ ] iPhone'da kilitli ekran, müzik ve bildirimle deneme
 - [ ] Onay
 
+## Faz 4: Eşitleme
+- [x] Bekleyen değişiklik yoksa öteki cihazın kaydı sormadan alınır (ADR-0012)
+- [ ] Telefon ve bilgisayar arasında deneme ve onay
+
 Tenis, koşu ve yürüyüş kaydı eklenmeyecek; uygulama ağırlık antrenmanı içindir (2026-12-22).

@@ -6,14 +6,16 @@ function kur(
   yaz: (a: GistAyari, icerik: string, zorla: boolean) => Promise<GistAyari>,
   yeni = false,
   bekliyor = false,
+  { surum, oku }: { surum?: string; oku?: () => Promise<(() => boolean) | null> } = {},
 ) {
-  let ayar: GistAyari | null = { anahtar: 'a' };
+  let ayar: GistAyari | null = { anahtar: 'a', ...(surum ? { surum } : {}) };
   const isler: { f: () => void; ms: number }[] = [];
   const o = otoBulut({
     ayarOku: () => ayar,
     ayarYaz: (a) => (ayar = a),
     yaz,
     yeniMi: () => Promise.resolve(yeni),
+    oku: oku ?? (() => Promise.reject(new Error('okumamalı'))),
     bekliyorOku: () => bekliyor,
     bekliyorYaz: (b) => (bekliyor = b),
     simdi: () => 42,
@@ -112,6 +114,44 @@ describe('otomatik bulut kaydı', () => {
     await t.o.denetle();
     expect(t.o.hal().tur).toBe('tamam');
     expect(t.bekliyor()).toBe(false);
+  });
+
+  it('bu cihazda bekleyen yoksa öteki cihazın kaydını sormadan alır', async () => {
+    const yaz = () => Promise.reject(new Error('yazmamalı'));
+    let alindi = 0;
+    const oku = () => Promise.resolve(() => ++alindi > 0);
+    const t = kur(yaz, true, false, { surum: 's1', oku });
+    await t.o.denetle();
+    expect(alindi).toBe(1);
+    expect(t.o.hal().tur).toBe('tamam');
+  });
+
+  it('bekleyen değişiklik, bilinmeyen sürüm ya da güvensiz kayıt varsa sorar', async () => {
+    const yaz = () => Promise.reject(new Error('yazmamalı'));
+    const oku = () => Promise.resolve(() => true);
+    for (const t of [
+      kur(yaz, true, true, { surum: 's1', oku }),
+      kur(yaz, true, false, { oku }),
+      kur(yaz, true, false, { surum: 's1', oku: () => Promise.resolve(null) }),
+    ]) {
+      await t.o.denetle();
+      expect(t.o.hal().tur).toBe('cakisma');
+    }
+  });
+
+  it('okurken bu cihazda değişiklik yapılırsa üzerine yazmaz', async () => {
+    let alindi = false;
+    const t = kur(() => Promise.reject(new BulutYeniHatasi()), true, false, {
+      surum: 's1',
+      oku: () => {
+        t.o.degisti('bu cihazdaki');
+        return Promise.resolve(() => (alindi = true));
+      },
+    });
+    await t.o.denetle();
+    expect(alindi).toBe(false);
+    await t.zamanGecsin();
+    expect(t.o.hal().tur).toBe('cakisma');
   });
 
   it('bağlı değilken hiçbir şey göndermez', async () => {
