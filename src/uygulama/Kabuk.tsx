@@ -3,6 +3,7 @@ import { useEffect } from 'preact/hooks';
 import type { Durum } from '../lib/depo';
 import { UYGULAMA } from '../lib/kimlik';
 import { yol } from '../lib/yol';
+import AltBilgi from './AltBilgi';
 import { geriDon } from './useAdres';
 import type { Bildirim } from './useDurum';
 
@@ -71,7 +72,10 @@ export default function Kabuk({
         </div>
         {ustYazi && <p class="soluk">{ustYazi}</p>}
       </header>
-      <main class="icerik">{children}</main>
+      <main class="icerik">
+        {children}
+        {!geri && <AltBilgi />}
+      </main>
       <div class="alt">
         <div class="bildirim" role="status">
           {bildirim && (

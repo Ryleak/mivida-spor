@@ -38,4 +38,8 @@ Mivida'nın önceki fazları eski `life-app` reposundadır.
 - [x] Bekleyen değişiklik yoksa öteki cihazın kaydı sormadan alınır (ADR-0012)
 - [ ] Telefon ve bilgisayar arasında deneme ve onay
 
+## Faz 5: Paylaşım
+- [x] Sekmelerin altında yapanın adı, LinkedIn ve Instagram bağlantısı
+- [ ] Onay
+
 Tenis, koşu ve yürüyüş kaydı eklenmeyecek; uygulama ağırlık antrenmanı içindir (2026-12-22).
