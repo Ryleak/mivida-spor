@@ -23,15 +23,37 @@ const ISINMA_SOGUMA = [
   'esneme_kalca',
   'esneme_gogus',
   'esneme_kanat',
+  'gecis_90_90',
+  'kurbaga',
+  'alcak_hamle',
+  'derin_comelme',
+  'havlulu_kopru',
+  'yan_plank',
+  'pelvik_taban',
 ];
 /** Adımları arka arkaya, geri sayımla oynatan sıralar. */
-const SIRALAR = ['sira_alt_isinma', 'sira_ust_isinma', 'sira_alt_soguma', 'sira_ust_soguma'];
+const SIRALAR = [
+  'sira_alt_isinma',
+  'sira_ust_isinma',
+  'sira_alt_soguma',
+  'sira_ust_soguma',
+  'sira_kalca_acma',
+  'sira_kalca_govde',
+];
+/** İdman sonu satırları; adı bununla başlayan satır günün türüne bakmadan bu sahneyi açar. */
+const IDMAN_SONU: readonly (readonly [string, string])[] = [
+  ['kalca acma', 'sira_kalca_acma'],
+  ['kalca ve govde', 'sira_kalca_govde'],
+  ['pelvik taban', 'pelvik_taban'],
+  ['egimli yuruyus', 'egimli_yuruyus'],
+  ['hafif yuruyus', 'egimli_yuruyus'],
+];
 
 /** Bu sahnenin uygulamada internetsiz karşılığı yoktur. */
 export const yalnizStudyoda = (id: string): boolean =>
   ISINMA_SOGUMA.includes(id) || SIRALAR.includes(id);
 
-/** Isınma ya da soğuma satırının sırası; alt mı üst mü olduğu günün adından, yoksa kaslarından. */
+/** Isınma, soğuma ya da idman sonu satırının sahnesi; alt mı üst mü olduğu günün adından, yoksa kaslarından. */
 export function isinmaSirasi(h: Hareket, a: Antrenman): string | null {
   const d = duzle(h.adlar.map((x) => x.ad).join(' '));
   const tur = /\b(soguma|esnetme|esneme|germe)/.test(d)
@@ -39,7 +61,7 @@ export function isinmaSirasi(h: Hareket, a: Antrenman): string | null {
     : /\b(isinma|mobilite)/.test(d)
       ? 'isinma'
       : null;
-  if (!tur) return null;
+  if (!tur) return IDMAN_SONU.find(([ad]) => d === ad || d.startsWith(`${ad} `))?.[1] ?? null;
   const gun = duzle(a.ad);
   const alt = /\b(alt|bacak|leg|lower)\b/.test(gun)
     ? true

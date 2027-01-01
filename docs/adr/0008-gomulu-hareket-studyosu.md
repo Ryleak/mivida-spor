@@ -15,7 +15,7 @@ Ayrı repodaki form-studyo, 24 hareketi ayrı ayrı boyanan kaslarla ve tempo fa
 - Kullanıcı verisi stüdyoya gönderilmez.
 - Stüdyo 15 saniyede açılmazsa ya da internet yoksa ADR-0007'deki gösterim açılır; o çevrimdışı çalışır.
 - `hip_abduction/ice` aynı sahnenin içe sıkıştırma yönüdür; adında yalnız adduction geçen hareket bununla açılır. Bildirilen kimlik iki yönde de `hip_abduction`'dır.
-- Isınma ve soğuma satırı, günün alt ya da üst oluşuna göre stüdyonun hazır sırasını açar (form-studyo ADR-0008). Bu sahnelerin çevrimdışı karşılığı yoktur; internet yoksa bunu söyler.
+- Isınma ve soğuma satırı, günün alt ya da üst oluşuna göre stüdyonun hazır sırasını açar (form-studyo ADR-0008). İdman sonu satırları (kalça açma, kalça ve gövde, pelvik taban, yürüyüş) kendi sahnesini açar (form-studyo ADR-0009). Bu sahnelerin çevrimdışı karşılığı yoktur; internet yoksa bunu söyler.
 
 ## Sonuçlar
 

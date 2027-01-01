@@ -42,4 +42,8 @@ Mivida'nın önceki fazları eski `life-app` reposundadır.
 - [x] Sekmelerin altında yapanın adı, LinkedIn ve Instagram bağlantısı
 - [ ] Onay
 
+## Faz 6: İdman sonu
+- [x] Kalça açma, kalça ve gövde, pelvik taban ve yürüyüş satırları stüdyodaki animasyonunu açar
+- [ ] Onay
+
 Tenis, koşu ve yürüyüş kaydı eklenmeyecek; uygulama ağırlık antrenmanı içindir (2026-12-22).
