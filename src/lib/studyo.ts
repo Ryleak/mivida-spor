@@ -35,7 +35,6 @@ const ISINMA_SOGUMA = [
 ];
 /** Adımları arka arkaya, geri sayımla oynatan sıralar. */
 const SIRALAR = [
-  'sira_hizli_isinma',
   'sira_alt_isinma',
   'sira_ust_isinma',
   'sira_alt_soguma',
@@ -52,9 +51,6 @@ const IDMAN_SONU: readonly (readonly [string, string])[] = [
   ['hafif yuruyus', 'egimli_yuruyus'],
 ];
 
-/** Günün türüne bakmadan aynı kalan, aletsiz tüm vücut ısınması. */
-const HIZLI_ISINMA = /^hizli isinma\b/;
-
 /** Bu sahnenin uygulamada internetsiz karşılığı yoktur. */
 export const yalnizStudyoda = (id: string): boolean =>
   ISINMA_SOGUMA.includes(id) || SIRALAR.includes(id);
@@ -62,7 +58,6 @@ export const yalnizStudyoda = (id: string): boolean =>
 /** Isınma, soğuma ya da idman sonu satırının sahnesi; alt mı üst mü olduğu günün adından, yoksa kaslarından. */
 export function isinmaSirasi(h: Hareket, a: Antrenman): string | null {
   const d = duzle(h.adlar.map((x) => x.ad).join(' '));
-  if (HIZLI_ISINMA.test(d)) return 'sira_hizli_isinma';
   const tur = /\b(soguma|esnetme|esneme|germe)/.test(d)
     ? 'soguma'
     : /\b(isinma|mobilite)/.test(d)

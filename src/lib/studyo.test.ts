@@ -43,17 +43,6 @@ describe('hareket stüdyosu', () => {
     expect(sira('Salı:\nIsınma 5 dk\nBench Press 3x8')[0]).toBe('sira_ust_isinma');
   });
 
-  it('hızlı ısınma her gün aynı sırayı açar', () => {
-    for (const gun of ['Alt Vücut A', 'Üst Vücut B']) {
-      const a = sporOku(`${gun}:\nHızlı ısınma 4 dk\nHip Thrust 3x10`);
-      expect(a.hareketler.map((h) => isinmaSirasi(h, a))).toEqual(['sira_hizli_isinma', null]);
-    }
-    expect(sahneKimligi('sira_hizli_isinma')).toBe('sira_hizli_isinma');
-    expect(iletidekiHareket({ tur: 'form-studyo:hareket', id: 'yuruyen_sinav' })).toBe(
-      'yuruyen_sinav',
-    );
-  });
-
   it('idman sonu satırları kendi sahnesini açar', () => {
     const a = sporOku(
       'Üst Vücut B:\nEğimli yürüyüş 15 dk\nHafif yürüyüş 8 dk\nKalça açma 5 dk\nKalça ve gövde 5 dk\nPelvik taban 2x10, 30 sn dinlenme\nDiyafram nefesi 5 dk\nHip Thrust 3x10',
@@ -73,6 +62,12 @@ describe('hareket stüdyosu', () => {
 
   it('ısınma sahnelerinin iletisini tanır', () => {
     expect(iletidekiHareket({ tur: 'form-studyo:hareket', id: 'kedi_deve' })).toBe('kedi_deve');
+    expect(iletidekiHareket({ tur: 'form-studyo:hareket', id: 'yuruyen_sinav' })).toBe(
+      'yuruyen_sinav',
+    );
+    expect(iletidekiHareket({ tur: 'form-studyo:hareket', id: 'capraz_uzanma' })).toBe(
+      'capraz_uzanma',
+    );
     expect(sahneKimligi('sira_ust_soguma')).toBe('sira_ust_soguma');
   });
 

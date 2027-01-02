@@ -195,7 +195,17 @@ export const BILGI_KONULARI: readonly BilgiKonusu[] = [
     id: 'hareket-secimi',
     ad: 'Hareket seçimi ve form',
     ozet: 'Derinlik, gerilmiş konum, tempo ve hangi hareket neden',
-    kaynaklar: ['kubo2019', 'maeo2021', 'maeo2023', 'plotkin2023', 'wolf2023', 'arakawa2025'],
+    kaynaklar: [
+      'kubo2019',
+      'maeo2021',
+      'maeo2023',
+      'plotkin2023',
+      'wolf2023',
+      'arakawa2025',
+      'fradkin2010',
+      'behm2016',
+      'ribeiro2020',
+    ],
     bolumler: [
       {
         baslik: 'Genel kurallar',
@@ -203,6 +213,8 @@ export const BILGI_KONULARI: readonly BilgiKonusu[] = [
           'Hareketi tam genişlikte yap; özellikle kasın en gerildiği alt bölümü kısaltma.',
           'İnişi 2–3 sn kontrollü yap, çıkışı güçlü ama kontrollü yap. Altta seken hareket yükü tendona aktarır.',
           'Önce zayıf tarafla başla, güçlü taraf aynı tekrarı yapsın.',
+          'Isınmadan sonra günün ilk ağır hareketini önce hafif yap: çalışma ağırlığının yarısıyla 6, sonra %80’iyle 3–6 tekrar.',
+          'Ağırlıktan hemen önce bir kası 60 saniye ve üstü sabit esnetme; uzun esnetmeyi idman sonuna bırak.',
           'Ağırlığı ancak form bozulmadan artır; son tekrar ilk tekrar gibi görünmeli.',
         ],
       },
@@ -218,42 +230,6 @@ export const BILGI_KONULARI: readonly BilgiKonusu[] = [
           'Biceps: eğimli sehpada curl, kollar gövde gerisinde kaldığı için biceps uzun başını gerilmiş konumda yükler.',
           'Baldır: altta 1–2 sn dur; Aşil tendonunun yay gibi geri tepmesi azalır, iş kasa kalır.',
           'Romanian deadlift: kalçayı geriye iterek in, bel düz; arka bacakta gerilme hissedince dur.',
-        ],
-      },
-    ],
-  },
-  {
-    id: 'isinma',
-    ad: 'Isınma',
-    ozet: '4 dakikalık sıra ve ilk hareketin hazırlık setleri',
-    kaynaklar: ['fradkin2010', 'behm2016', 'ribeiro2020'],
-    bolumler: [
-      {
-        baslik: 'Hızlı ısınma (4 dk, aletsiz)',
-        maddeler: [
-          'Yürüyerek şınav: 3 tekrar. Ellerinle planka yürü, şınav in, göğsünü kaldır, geri yürü.',
-          'Dönüşlü hamle: her yan 3 tekrar. Kalça öne bakarken göğsünü ön bacağına çevir.',
-          'Kedi-deve: 6 tekrar. Hareket omurgadan gelsin, kolların düz kalsın.',
-          'Çapraz uzanma (bird dog): her yan 5 tekrar. Kalçan yana dönmesin.',
-          'Yan plank: her yan 20 saniye. Dizlerinin üstünde başla, kolay gelirse bacaklarını uzat.',
-          'Programına “Hızlı ısınma 4 dk” satırını eklersen idmanda animasyonu sırayla oynar.',
-          'Bu beşli, antrenör Eray Güneş’in paylaştığı ısınmadan uyarlandı.',
-        ],
-      },
-      {
-        baslik: 'Sonra hazırlık setleri',
-        maddeler: [
-          'Günün ilk ağır hareketini önce hafif yap: çalışma ağırlığının yarısıyla 6, sonra %80’iyle 3–6 tekrar.',
-          'Bu sıra hazırlık setlerinin yerine geçmez; yalnız çok hafif tek set de yetmez.',
-          'Sonraki hareketlerde aynı kas zaten ısındıysa genelde tek hafif set yeter.',
-        ],
-      },
-      {
-        baslik: 'Yapma',
-        maddeler: [
-          'Ağırlıktan hemen önce bir kası 60 saniye ve üstü sabit esnetme; uzun esnetmeyi idman sonuna bırak.',
-          'Isınmada yorulana kadar zorlama; bitince nefesin biraz hızlanmış olsun, kolların titremesin.',
-          'Tok karnına ya da reflü varken baş aşağı duruşta bekleme.',
         ],
       },
     ],
