@@ -74,6 +74,30 @@ export const KAYNAKLAR: readonly Kaynak[] = [
       'Setler arası 60 saniyeden uzun dinlenme kas büyümesi için biraz daha iyi; 90 saniyenin ötesinde belirgin ek fayda görülmedi.',
   },
   {
+    id: 'fradkin2010',
+    atif: 'Fradkin, Zazryn ve Smoliga (2010), J Strength Cond Res',
+    bulgu:
+      '32 çalışmada ısınma, bakılan performans ölçütlerinin %79’unda iyileşme sağladı; zarar verdiğine dair kanıt az.',
+  },
+  {
+    id: 'behm2016',
+    atif: 'Behm ve ark. (2016), Appl Physiol Nutr Metab',
+    bulgu:
+      'Hareketli esnetme hemen sonraki performansı az da olsa artırdı (yaklaşık %1). Aynı kası 60 saniye ve üstü sabit esnetmek yaklaşık %5 düşürdü; daha kısası çok az etkiledi.',
+  },
+  {
+    id: 'ribeiro2020',
+    atif: 'Ribeiro ve ark. (2020), Int J Environ Res Public Health',
+    bulgu:
+      'Squat ve bench press öncesinde yalnız çok hafif bir ısınma seti yetmedi; çalışma ağırlığının %80’ine çıkan set daha iyi hız ve iş sağladı. Farklar çoğunlukla küçüktü.',
+  },
+  {
+    id: 'arakawa2025',
+    atif: 'Arakawa ve ark. (2025), Int J Exerc Sci',
+    bulgu:
+      'Bulgarian split squatta ön ayak sehpadan uzaktayken kalçaya binen yük yaklaşık %30 fazlaydı; gövdeyi öne eğmek de artırdı. 9 erkekle, ağırlıksız yapılan küçük bir çalışma; kas büyümesi ölçülmedi.',
+  },
+  {
     id: 'barakat2020',
     atif: 'Barakat ve ark. (2020), Strength Cond J',
     bulgu:
@@ -171,7 +195,17 @@ export const BILGI_KONULARI: readonly BilgiKonusu[] = [
     id: 'hareket-secimi',
     ad: 'Hareket seçimi ve form',
     ozet: 'Derinlik, gerilmiş konum, tempo ve hangi hareket neden',
-    kaynaklar: ['kubo2019', 'maeo2021', 'maeo2023', 'plotkin2023', 'wolf2023'],
+    kaynaklar: [
+      'kubo2019',
+      'maeo2021',
+      'maeo2023',
+      'plotkin2023',
+      'wolf2023',
+      'arakawa2025',
+      'fradkin2010',
+      'behm2016',
+      'ribeiro2020',
+    ],
     bolumler: [
       {
         baslik: 'Genel kurallar',
@@ -179,6 +213,8 @@ export const BILGI_KONULARI: readonly BilgiKonusu[] = [
           'Hareketi tam genişlikte yap; özellikle kasın en gerildiği alt bölümü kısaltma.',
           'İnişi 2–3 sn kontrollü yap, çıkışı güçlü ama kontrollü yap. Altta seken hareket yükü tendona aktarır.',
           'Önce zayıf tarafla başla, güçlü taraf aynı tekrarı yapsın.',
+          'Isınmadan sonra günün ilk ağır hareketini önce hafif yap: çalışma ağırlığının yarısıyla 6, sonra %80’iyle 3–6 tekrar.',
+          'Ağırlıktan hemen önce bir kası 60 saniye ve üstü sabit esnetme; uzun esnetmeyi idman sonuna bırak.',
           'Ağırlığı ancak form bozulmadan artır; son tekrar ilk tekrar gibi görünmeli.',
         ],
       },
@@ -189,6 +225,7 @@ export const BILGI_KONULARI: readonly BilgiKonusu[] = [
           'Leg extension: squat ön bacağın rectus femoris başını büyütmez; bu baş için tek eklemli hareket gerekir.',
           'Leg curl: oturarak yapılanı tercih et; kalça bükülüyken arka bacak daha uzun boyda çalışır ve daha çok büyür.',
           'Hip thrust ve squat: kalçayı benzer büyütürler; squat ön ve iç bacağı da çalıştırır, ikisi birbirini tamamlar.',
+          'Bulgarian split squat: kalça için ön ayağı sehpadan uzağa koy ve gövdeyi hafif öne eğ.',
           'Triceps: baş üstü uzatma, uzun başı gerilmiş konumda çalıştırdığı için pushdowndan daha etkilidir; ikisini birlikte kullan.',
           'Biceps: eğimli sehpada curl, kollar gövde gerisinde kaldığı için biceps uzun başını gerilmiş konumda yükler.',
           'Baldır: altta 1–2 sn dur; Aşil tendonunun yay gibi geri tepmesi azalır, iş kasa kalır.',
@@ -231,7 +268,7 @@ export const BILGI_KONULARI: readonly BilgiKonusu[] = [
         maddeler: [
           'Hack squat: ayağın tamamı basılı, bel pedden kopmadan inebildiğin yere kadar in.',
           'Hip thrust: üstte kalçayı sık, beli geriye kırma.',
-          'Bulgarian split squat: önce zayıf taraf; denge için destek tutabilirsin.',
+          'Bulgarian split squat: önce zayıf taraf; dengen bozuluyorsa bir elinle direğe ya da sopaya tutun.',
           'Oturarak leg curl: kalça sabit, dönüşü kontrollü aç.',
           'Romanian deadlift: kalça geriye, ağırlık bacağa yakın; sırtın kontrolünü kaybetmeden dur.',
           'Leg press: leğen kemiği yuvarlanmadan dön.',

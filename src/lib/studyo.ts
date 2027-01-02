@@ -30,6 +30,8 @@ const ISINMA_SOGUMA = [
   'havlulu_kopru',
   'yan_plank',
   'pelvik_taban',
+  'yuruyen_sinav',
+  'capraz_uzanma',
 ];
 /** Adımları arka arkaya, geri sayımla oynatan sıralar. */
 const SIRALAR = [

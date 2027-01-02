@@ -62,6 +62,12 @@ describe('hareket stüdyosu', () => {
 
   it('ısınma sahnelerinin iletisini tanır', () => {
     expect(iletidekiHareket({ tur: 'form-studyo:hareket', id: 'kedi_deve' })).toBe('kedi_deve');
+    expect(iletidekiHareket({ tur: 'form-studyo:hareket', id: 'yuruyen_sinav' })).toBe(
+      'yuruyen_sinav',
+    );
+    expect(iletidekiHareket({ tur: 'form-studyo:hareket', id: 'capraz_uzanma' })).toBe(
+      'capraz_uzanma',
+    );
     expect(sahneKimligi('sira_ust_soguma')).toBe('sira_ust_soguma');
   });
 
