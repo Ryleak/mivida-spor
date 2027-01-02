@@ -46,4 +46,10 @@ Mivida'nın önceki fazları eski `life-app` reposundadır.
 - [x] Kalça açma, kalça ve gövde, pelvik taban ve yürüyüş satırları stüdyodaki animasyonunu açar
 - [ ] Onay
 
+## Faz 7: Hızlı ısınma
+- [x] “Hızlı ısınma” satırı stüdyodaki 4 dakikalık sırayı açar
+- [x] Bilgi bölümüne kaynaklı Isınma konusu
+- [x] Bulgarian split squat: kalça için ön ayağın sehpaya uzaklığı, kaynağıyla
+- [ ] Onay
+
 Tenis, koşu ve yürüyüş kaydı eklenmeyecek; uygulama ağırlık antrenmanı içindir (2026-12-22).

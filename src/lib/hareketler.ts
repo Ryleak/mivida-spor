@@ -460,12 +460,13 @@ export const HAREKETLER_3D: readonly Hareket3D[] = [
     yardimci: ['hamstrings', 'adductors'],
     ekipman: 'bulgarian_db',
     bilim:
-      'Tek bacak çalışmak iki tarafın ayrı ayrı yüklenmesini sağlar; gövdeyi hafif öne eğmek kalçayı daha çok çalıştırır.',
+      'Tek bacak çalışmak iki tarafın ayrı ayrı yüklenmesini sağlar; gövdeyi hafif öne eğmek kalçayı daha çok çalıştırır. Arakawa ve ark. (2025, Int J Exerc Sci): ağırlıksız denemede ön ayak sehpadan uzaktayken kalçaya binen yük, yakın duruşa göre yaklaşık %30 fazlaydı.',
     form: 'Önce zayıf bacak önde, arka ayak sehpada, gövde ~18° öne eğik. 3 sn arka diz yere yaklaşana kadar in, 1 sn kontrol, ön topuktan güçlü kalk.',
     nefes: 'Üstte %75 al, 3 sn iniş ve 1 sn dipte tut, ön topuktan kalkarken "tıssss" ver.',
     hatalar: [
       'Güçlü bacakla başlayıp daha fazla tekrar yapmak asimetriyi büyütür.',
       'Gövdeyi aşırı dik tutmak kalça yerine ön dizi zorlar.',
+      'Ön ayağı sehpaya çok yakın koymak: kalçaya düşen yük azalır.',
     ],
     kamera: { pos: [2.45, 1.25, 1.95], hedef: [0, 0.78, 0] },
     fazlar: [
